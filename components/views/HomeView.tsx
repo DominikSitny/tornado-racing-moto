@@ -217,7 +217,6 @@ export default function HomeView({ categories }: { categories: Category[] }) {
           <ProcessRace
             steps={steps}
             finishLabel={t('finish')}
-            replayLabel={t('replay')}
             trackLabel={t('trackAria')}
             header={
               <>

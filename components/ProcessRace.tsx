@@ -1,7 +1,6 @@
 'use client';
 
 import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
 
 /*
  * "So läuft eine Anfrage" as a speedway lap.
@@ -251,11 +250,10 @@ interface ProcessRaceProps {
   header: React.ReactNode;
   cta: React.ReactNode;
   finishLabel: string;
-  replayLabel: string;
   trackLabel: string;
 }
 
-export default function ProcessRace({ steps, header, cta, finishLabel, replayLabel, trackLabel }: ProcessRaceProps) {
+export default function ProcessRace({ steps, header, cta, finishLabel, trackLabel }: ProcessRaceProps) {
   const uid = useId().replace(/:/g, '');
   const segment = LAP / steps.length;
   const [progress, setProgress] = useState(0); // 0..1 of the lap (1 = on the finish line)
@@ -345,9 +343,12 @@ export default function ProcessRace({ steps, header, cta, finishLabel, replayLab
   const labelPoint = (i: number) => pointAt(segment * i + segment / 2);
 
   return (
-    <div className="container grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-      {/* Track */}
-      <div className="lg:col-span-5 order-2 lg:order-1">
+    <div className="container grid lg:grid-cols-12 gap-y-8 lg:gap-x-16 lg:gap-y-0">
+      {/* Header: first on mobile, top right on desktop */}
+      <div className="lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:self-end">{header}</div>
+
+      {/* Track: under the header on mobile, left column spanning both rows on desktop */}
+      <div className="lg:col-start-1 lg:col-span-5 lg:row-start-1 lg:row-span-2 lg:self-center">
         <div ref={rootRef} className="relative mx-auto max-w-[300px] lg:max-w-none">
           <svg viewBox="0 0 400 520" className="w-full h-auto" role="img" aria-label={trackLabel}>
             <TrackArt uid={uid} />
@@ -449,21 +450,12 @@ export default function ProcessRace({ steps, header, cta, finishLabel, replayLab
             <SpeedwayBike x={bike.x} y={bike.y} heading={heading} slide={slide} moving={running} />
           </svg>
 
-          <button
-            type="button"
-            onClick={run}
-            className="absolute left-0 top-0 inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-secondary/50 hover:text-primary transition-colors"
-          >
-            <RotateCcw size={13} />
-            {replayLabel}
-          </button>
         </div>
       </div>
 
       {/* Steps */}
-      <div className="lg:col-span-7 flex flex-col order-1 lg:order-2">
-        {header}
-        <ol className="border-t border-secondary/15 mt-10">
+      <div className="lg:col-start-6 lg:col-span-7 lg:row-start-2 flex flex-col">
+        <ol className="border-t border-secondary/15 lg:mt-10">
           {steps.map((step, i) => {
             const active = progress > 0 && i === current && !finished;
             const done = reached > i || (finished && i === steps.length - 1);
