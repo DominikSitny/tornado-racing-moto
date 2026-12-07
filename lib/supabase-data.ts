@@ -498,18 +498,25 @@ export async function uploadImage(file: File): Promise<string> {
 // Admin-Passwort prüfen
 // Das Passwort steht nur noch in Vercel (ADMIN_PASSWORD), nicht mehr in der Datenbank.
 // Vergleich in konstanter Zeit; jeder Fehlversuch wird gebremst, damit Durchprobieren nicht lohnt.
+// Leerzeichen/Zeilenumbrüche am Anfang und Ende werden ignoriert (typischer Fehler beim Einfügen).
 const FAILED_LOGIN_DELAY_MS = 1500;
+export const MIN_ADMIN_PASSWORD_LENGTH = 10;
 
-export async function checkAdminPassword(password: unknown): Promise<boolean> {
-  const expected = process.env.ADMIN_PASSWORD;
+export type PasswordCheck = 'ok' | 'wrong' | 'not-configured';
+
+export async function verifyAdminPassword(password: unknown): Promise<PasswordCheck> {
+  const expected = process.env.ADMIN_PASSWORD?.trim();
+  if (!expected || expected.length < MIN_ADMIN_PASSWORD_LENGTH) return 'not-configured';
   const ok =
     typeof password === 'string' &&
-    !!expected &&
-    expected.length >= 10 &&
     timingSafeEqual(
-      createHash('sha256').update(password).digest(),
+      createHash('sha256').update(password.trim()).digest(),
       createHash('sha256').update(expected).digest()
     );
   if (!ok) await new Promise((resolve) => setTimeout(resolve, FAILED_LOGIN_DELAY_MS));
-  return ok;
+  return ok ? 'ok' : 'wrong';
+}
+
+export async function checkAdminPassword(password: unknown): Promise<boolean> {
+  return (await verifyAdminPassword(password)) === 'ok';
 }

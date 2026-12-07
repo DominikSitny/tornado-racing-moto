@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   getAllCategoriesFromDb,
   getAllCategoriesRaw,
-  checkAdminPassword,
+  verifyAdminPassword,
+  MIN_ADMIN_PASSWORD_LENGTH,
   createCategory,
   updateCategory,
   deleteCategory,
@@ -43,8 +44,11 @@ export async function POST(request: NextRequest) {
     const { action, password, data } = body;
 
     // Passwort prüfen
-    const isValid = await checkAdminPassword(password);
-    if (!isValid) {
+    const check = await verifyAdminPassword(password);
+    if (check === 'not-configured') {
+      return NextResponse.json({ error: `Das Admin-Passwort ist in Vercel nicht eingerichtet oder kürzer als ${MIN_ADMIN_PASSWORD_LENGTH} Zeichen (Variable ADMIN_PASSWORD, mit dem Projekt verknüpft, danach neu deployen).` }, { status: 503 });
+    }
+    if (check !== 'ok') {
       return NextResponse.json({ error: 'Falsches Passwort' }, { status: 401 });
     }
 

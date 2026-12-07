@@ -147,8 +147,10 @@ export default function AdminPage() {
         body: JSON.stringify({ action: 'test', password: pwd }),
       });
 
-      if (response.status === 401) {
-        setLoginError('Falsches Passwort');
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        setLoginError(response.status === 401 ? 'Falsches Passwort' : body.error || `Anmeldung nicht möglich (HTTP ${response.status}).`);
+        sessionStorage.removeItem('admin-password');
         setIsLoading(false);
         return;
       }
