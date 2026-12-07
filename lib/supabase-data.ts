@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from 'crypto';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { Category, Model, Part, Locale } from './types';
 
@@ -216,6 +218,27 @@ export class AdminError extends Error {
   }
 }
 
+let serviceClient: SupabaseClient | null = null;
+
+/**
+ * Datenbank-Zugang für Admin-Schreibzugriffe mit dem geheimen Server-Schlüssel
+ * (SUPABASE_SERVICE_ROLE_KEY, nur in Vercel hinterlegt, nie im Browser).
+ * Der öffentliche Schlüssel darf dadurch in Supabase auf "nur lesen" beschränkt werden.
+ */
+function adminDb(): SupabaseClient {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!key || !url) {
+    throw new AdminError(
+      'Der Server ist nicht vollständig eingerichtet (SUPABASE_SERVICE_ROLE_KEY fehlt in Vercel). Änderungen sind gerade nicht möglich.',
+      undefined,
+      500
+    );
+  }
+  serviceClient ??= createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return serviceClient;
+}
+
 type Entity = 'category' | 'model' | 'part';
 
 const ENTITY_LABEL: Record<Entity, string> = { category: 'Kategorie', model: 'Modell', part: 'Teil' };
@@ -247,7 +270,7 @@ export function slugify(text: string): string {
 /** Findet eine freie ID: „nockenwelle“, sonst „nockenwelle-2“, „nockenwelle-3“ … */
 async function uniqueId(entity: Entity, base: string): Promise<string> {
   const root = base || ENTITY_LABEL[entity].toLowerCase();
-  const { data, error } = await supabase.from(TABLE[entity]).select('id').like('id', `${root}%`);
+  const { data, error } = await adminDb().from(TABLE[entity]).select('id').like('id', `${root}%`);
   if (error) throw translateDbError(error, entity, 'create');
   const taken = new Set((data ?? []).map((row: { id: string }) => row.id));
   if (!taken.has(root)) return root;
@@ -332,7 +355,7 @@ async function assertNoDuplicate(
   field: string,
   columns: string
 ) {
-  let query = supabase.from(TABLE[entity]).select(`id, ${columns}`);
+  let query = adminDb().from(TABLE[entity]).select(`id, ${columns}`);
   if (scope) query = query.eq(scope.column, scope.value);
   const { data, error } = await query;
   if (error) throw translateDbError(error, entity, 'create');
@@ -347,7 +370,7 @@ export async function createCategory(category: CategoryData) {
   const name = required(category.name, 'name', 'Name (DE)');
   await assertNoDuplicate('category', null, (r) => same(r.name, name), undefined, `Eine Kategorie „${name}“ gibt es schon.`, 'name', 'name');
   const id = await uniqueId('category', slugify(name));
-  const { error } = await supabase.from('categories').insert({ ...category, name, id });
+  const { error } = await adminDb().from('categories').insert({ ...category, name, id });
   if (error) throw translateDbError(error, 'category', 'create');
 }
 
@@ -355,14 +378,14 @@ export async function createCategory(category: CategoryData) {
 export async function updateCategory(id: string, data: CategoryData) {
   const name = required(data.name, 'name', 'Name (DE)');
   await assertNoDuplicate('category', null, (r) => same(r.name, name), id, `Eine Kategorie „${name}“ gibt es schon.`, 'name', 'name');
-  const { data: rows, error } = await supabase.from('categories').update({ ...data, name }).eq('id', id).select('id');
+  const { data: rows, error } = await adminDb().from('categories').update({ ...data, name }).eq('id', id).select('id');
   if (error) throw translateDbError(error, 'category', 'update');
   if (!rows?.length) throw notFound('category');
 }
 
 // Kategorie löschen
 export async function deleteCategory(id: string) {
-  const { data: rows, error } = await supabase.from('categories').delete().eq('id', id).select('id');
+  const { data: rows, error } = await adminDb().from('categories').delete().eq('id', id).select('id');
   if (error) throw translateDbError(error, 'category', 'delete');
   if (!rows?.length) throw notFound('category');
 }
@@ -382,7 +405,7 @@ export async function createModel(model: { category_id: string } & ModelData) {
     'brand, designation'
   );
   const id = await uniqueId('model', slugify(`${brand}-${designation}`));
-  const { error } = await supabase.from('models').insert({ ...model, brand, designation, id });
+  const { error } = await adminDb().from('models').insert({ ...model, brand, designation, id });
   if (error) throw translateDbError(error, 'model', 'create');
 }
 
@@ -390,7 +413,7 @@ export async function createModel(model: { category_id: string } & ModelData) {
 export async function updateModel(id: string, data: ModelData) {
   const brand = required(data.brand, 'brand', 'Marke');
   const designation = required(data.designation, 'designation', 'Modellbezeichnung');
-  const { data: current, error: loadError } = await supabase.from('models').select('category_id').eq('id', id).maybeSingle();
+  const { data: current, error: loadError } = await adminDb().from('models').select('category_id').eq('id', id).maybeSingle();
   if (loadError) throw translateDbError(loadError, 'model', 'update');
   if (!current) throw notFound('model');
   await assertNoDuplicate(
@@ -402,13 +425,13 @@ export async function updateModel(id: string, data: ModelData) {
     'designation',
     'brand, designation'
   );
-  const { error } = await supabase.from('models').update({ ...data, brand, designation }).eq('id', id);
+  const { error } = await adminDb().from('models').update({ ...data, brand, designation }).eq('id', id);
   if (error) throw translateDbError(error, 'model', 'update');
 }
 
 // Modell löschen
 export async function deleteModel(id: string) {
-  const { data: rows, error } = await supabase.from('models').delete().eq('id', id).select('id');
+  const { data: rows, error } = await adminDb().from('models').delete().eq('id', id).select('id');
   if (error) throw translateDbError(error, 'model', 'delete');
   if (!rows?.length) throw notFound('model');
 }
@@ -427,14 +450,14 @@ export async function createPart(part: { model_id: string } & PartData) {
     'name'
   );
   const id = await uniqueId('part', slugify(name));
-  const { error } = await supabase.from('parts').insert({ ...part, name, id });
+  const { error } = await adminDb().from('parts').insert({ ...part, name, id });
   if (error) throw translateDbError(error, 'part', 'create');
 }
 
 // Teil aktualisieren
 export async function updatePart(id: string, data: PartData) {
   const name = required(data.name, 'name', 'Name (DE)');
-  const { data: current, error: loadError } = await supabase.from('parts').select('model_id').eq('id', id).maybeSingle();
+  const { data: current, error: loadError } = await adminDb().from('parts').select('model_id').eq('id', id).maybeSingle();
   if (loadError) throw translateDbError(loadError, 'part', 'update');
   if (!current) throw notFound('part');
   await assertNoDuplicate(
@@ -446,13 +469,13 @@ export async function updatePart(id: string, data: PartData) {
     'name',
     'name'
   );
-  const { error } = await supabase.from('parts').update({ ...data, name }).eq('id', id);
+  const { error } = await adminDb().from('parts').update({ ...data, name }).eq('id', id);
   if (error) throw translateDbError(error, 'part', 'update');
 }
 
 // Teil löschen
 export async function deletePart(id: string) {
-  const { data: rows, error } = await supabase.from('parts').delete().eq('id', id).select('id');
+  const { data: rows, error } = await adminDb().from('parts').delete().eq('id', id).select('id');
   if (error) throw translateDbError(error, 'part', 'delete');
   if (!rows?.length) throw notFound('part');
 }
@@ -462,24 +485,31 @@ export async function uploadImage(file: File): Promise<string> {
   const timestamp = Date.now();
   const filename = `${timestamp}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '-')}`;
 
-  const { error } = await supabase.storage
+  const { error } = await adminDb().storage
     .from('parts')
     .upload(filename, file, { contentType: file.type, cacheControl: '31536000' });
 
-  if (error) throw error;
+  if (error) throw new AdminError('Das Bild konnte nicht gespeichert werden.', undefined, 500, error.message);
 
-  const { data } = supabase.storage.from('parts').getPublicUrl(filename);
+  const { data } = adminDb().storage.from('parts').getPublicUrl(filename);
   return data.publicUrl;
 }
 
-// Admin Passwort prüfen
-export async function checkAdminPassword(password: string): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('settings')
-    .select('value')
-    .eq('key', 'admin_password')
-    .single();
+// Admin-Passwort prüfen
+// Das Passwort steht nur noch in Vercel (ADMIN_PASSWORD), nicht mehr in der Datenbank.
+// Vergleich in konstanter Zeit; jeder Fehlversuch wird gebremst, damit Durchprobieren nicht lohnt.
+const FAILED_LOGIN_DELAY_MS = 1500;
 
-  if (error || !data) return false;
-  return data.value === password;
+export async function checkAdminPassword(password: unknown): Promise<boolean> {
+  const expected = process.env.ADMIN_PASSWORD;
+  const ok =
+    typeof password === 'string' &&
+    !!expected &&
+    expected.length >= 10 &&
+    timingSafeEqual(
+      createHash('sha256').update(password).digest(),
+      createHash('sha256').update(expected).digest()
+    );
+  if (!ok) await new Promise((resolve) => setTimeout(resolve, FAILED_LOGIN_DELAY_MS));
+  return ok;
 }
