@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { supabase } from '@/lib/supabase';
 import { DEFAULT_OG_IMAGE, metaDescription } from '@/lib/catalog-server';
+import { SITE_URL } from '@/lib/site';
 
-const BASE_URL = 'https://tornado-racing-moto.vercel.app';
+const BASE_URL = SITE_URL;
 
 type Locale = 'de' | 'en' | 'pl';
 

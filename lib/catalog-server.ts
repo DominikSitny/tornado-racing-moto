@@ -1,7 +1,7 @@
 import { getAllCategoriesFromDb } from '@/lib/supabase-data';
 import { Locale } from '@/lib/types';
 
-export const BASE_URL = 'https://tornado-racing-moto.vercel.app';
+export { SITE_URL as BASE_URL } from '@/lib/site';
 
 /** Preview image for shared links (WhatsApp, Facebook, …). Must be repeated in every openGraph block,
  *  because a child segment's openGraph replaces the parent's completely. */

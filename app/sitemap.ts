@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next';
 import { supabase } from '@/lib/supabase';
+import { SITE_URL } from '@/lib/site';
 
-const BASE_URL = 'https://tornado-racing-moto.vercel.app';
+const BASE_URL = SITE_URL;
 
 // Neu erzeugen, damit im Admin angelegte Teile automatisch in die Sitemap kommen (spätestens nach 1 Stunde)
 export const revalidate = 3600;

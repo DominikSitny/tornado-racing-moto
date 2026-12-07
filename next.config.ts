@@ -4,6 +4,17 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
 const nextConfig: NextConfig = {
+  // Alte vercel.app-Adresse dauerhaft auf die eigene Domain umleiten (Vorschau-Deployments sind nicht betroffen)
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'tornado-racing-moto.vercel.app' }],
+        destination: 'https://tornado-racing-moto.com/:path*',
+        permanent: true,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
