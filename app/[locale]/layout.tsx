@@ -108,7 +108,7 @@ export default async function LocaleLayout({
     '@type': 'Organization',
     name: 'Tornado Racing Moto',
     url: BASE_URL,
-    logo: `${BASE_URL}/logo.jpeg`,
+    logo: `${BASE_URL}/logo.png`,
     sameAs: [
       'https://instagram.com/tornadoracingmoto',
       'https://www.facebook.com/p/Tornado-Racing-Moto-100054281929959/',
