@@ -136,7 +136,7 @@ export default async function LocaleLayout({
         <link rel="alternate" hrefLang="de" href={`${BASE_URL}/de`} />
         <link rel="alternate" hrefLang="en" href={`${BASE_URL}/en`} />
         <link rel="alternate" hrefLang="pl" href={`${BASE_URL}/pl`} />
-        <link rel="alternate" hrefLang="x-default" href={`${BASE_URL}/de`} />
+        <link rel="alternate" hrefLang="x-default" href={`${BASE_URL}/en`} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
