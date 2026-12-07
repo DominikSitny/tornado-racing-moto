@@ -1,11 +1,11 @@
 # Robots.txt for Tornado Racing Moto
-# https://tornado-racing-moto.vercel.app
+# https://tornado-racing-moto.com
 
 User-agent: *
 Allow: /
 
 # Sitemap location
-Sitemap: https://tornado-racing-moto.vercel.app/sitemap.xml
+Sitemap: https://tornado-racing-moto.com/sitemap.xml
 
 # Disallow admin area
 Disallow: /admin

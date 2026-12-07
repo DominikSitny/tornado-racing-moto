@@ -17,7 +17,7 @@ export default function PartImage({ src, alt, className = '', sizes, priority }:
   const [failed, setFailed] = useState(!src);
 
   return (
-    <div className={`relative overflow-hidden bg-gray-50 ${className}`}>
+    <div className={`relative overflow-hidden bg-white ${className}`}>
       {failed ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-secondary/30">
           <ImageOff size={28} strokeWidth={1.5} />

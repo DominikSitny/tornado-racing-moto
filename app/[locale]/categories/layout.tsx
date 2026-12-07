@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
+import { SITE_URL } from '@/lib/site';
 
-const BASE_URL = 'https://tornado-racing-moto.vercel.app';
+const BASE_URL = SITE_URL;
 
 const catalogMeta: Record<string, { title: string; description: string }> = {
   de: {

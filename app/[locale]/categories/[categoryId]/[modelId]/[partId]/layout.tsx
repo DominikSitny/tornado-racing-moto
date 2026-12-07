@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { supabase } from '@/lib/supabase';
-import { metaDescription } from '@/lib/catalog-server';
+import { DEFAULT_OG_IMAGE, metaDescription } from '@/lib/catalog-server';
+import { SITE_URL } from '@/lib/site';
 
-const BASE_URL = 'https://tornado-racing-moto.vercel.app';
+const BASE_URL = SITE_URL;
 
 type Locale = 'de' | 'en' | 'pl';
 
@@ -71,7 +72,8 @@ export async function generateMetadata({
     openGraph: {
       title: metaTitle,
       description: desc,
-      images: part.image ? [{ url: part.image, alt: name }] : undefined,
+      // Part photos are tiny thumbnails (< 200 px) – too small for link previews
+      images: [DEFAULT_OG_IMAGE],
     },
   };
 }
