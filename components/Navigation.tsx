@@ -16,12 +16,15 @@ import Image from 'next/image';
 import NextLink from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import LanguageSwitcher from './LanguageSwitcher';
+import SearchDialog from './SearchDialog';
+import { useInquiryList } from '@/lib/inquiry-list';
 
 export default function Navigation() {
   const pathname = usePathname();
   const locale = useLocale();
   const t = useTranslations('navigation');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const inquiryCount = useInquiryList().items.length;
 
   const navItems = [
     { href: `/${locale}`, label: t('home') },
@@ -66,7 +69,8 @@ export default function Navigation() {
       </NavbarContent>
 
       {/* Mobile Language Switcher */}
-      <NavbarContent className="sm:hidden" justify="end">
+      <NavbarContent className="sm:hidden gap-1" justify="end">
+        <SearchDialog variant="mobile" />
         <LanguageSwitcher />
       </NavbarContent>
 
@@ -102,6 +106,9 @@ export default function Navigation() {
           </NavbarItem>
         ))}
         <NavbarItem>
+          <SearchDialog variant="desktop" />
+        </NavbarItem>
+        <NavbarItem>
           <LanguageSwitcher />
         </NavbarItem>
         <NavbarItem>
@@ -113,6 +120,11 @@ export default function Navigation() {
             className="font-semibold"
           >
             {t('sendInquiry')}
+            {inquiryCount > 0 && (
+              <span className="ml-1 inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-white text-primary text-xs font-bold px-1.5" aria-label={`${inquiryCount}`}>
+                {inquiryCount}
+              </span>
+            )}
           </Button>
         </NavbarItem>
       </NavbarContent>
@@ -143,6 +155,7 @@ export default function Navigation() {
             onClick={() => setIsMenuOpen(false)}
           >
             {t('sendInquiry')}
+            {inquiryCount > 0 && ` (${inquiryCount})`}
           </Button>
         </NavbarMenuItem>
       </NavbarMenu>

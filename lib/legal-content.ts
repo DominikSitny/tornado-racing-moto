@@ -3,7 +3,7 @@ import { Locale } from '@/lib/types';
 
 /**
  * Impressum und Datenschutzerklärung (DE / EN / PL).
- * Beschreibt nur, was die Website tatsächlich tut (Stand: November 2026):
+ * Beschreibt nur, was die Website tatsächlich tut (Stand: Dezember 2026):
  * Hosting bei Vercel, Katalog/Bilder bei Supabase, Kontaktformular per SMTP über wp.pl,
  * Vercel Web Analytics ohne Cookies, lokal eingebundene Schriften, keine Cookies.
  * Bei Änderungen an der Website (z. B. neue Dienste, Cookies) bitte anpassen.
@@ -41,7 +41,7 @@ function registrationBlock(locale: Locale): string[] {
   return lines.length ? [lines.join('\n')] : [];
 }
 
-const UPDATED = { de: 'Stand: November 2026', en: 'Last updated: November 2026', pl: 'Stan: listopad 2026' };
+const UPDATED = { de: 'Stand: Dezember 2026', en: 'Last updated: December 2026', pl: 'Stan: grudzień 2026' };
 
 export function getImprint(locale: Locale): LegalDocument {
   if (locale === 'en') {
@@ -130,6 +130,7 @@ export function getPrivacy(locale: Locale): LegalDocument {
           title: '6. Cookies and local storage',
           body: [
             'This website does not use cookies. Fonts are hosted on our own server; no connection to Google is made.',
+            'If you add parts to the inquiry list, the list (part number, name, model) is stored only locally in your browser (local storage). It is not transmitted to us until you send the contact form, and it is deleted when you send the inquiry or clear the list.',
             'Only in the password-protected admin area is the login stored in your browser’s session storage for the duration of the session; it is deleted when the tab is closed.',
           ],
         },
@@ -185,6 +186,7 @@ export function getPrivacy(locale: Locale): LegalDocument {
           title: '6. Pliki cookie i pamięć lokalna',
           body: [
             'Strona nie używa plików cookie. Czcionki są hostowane na naszym serwerze; nie następuje połączenie z Google.',
+            'Jeśli dodasz części do listy zapytania, lista (numer, nazwa, model części) jest zapisywana wyłącznie lokalnie w Twojej przeglądarce (pamięć lokalna). Nie jest przekazywana do nas, dopóki nie wyślesz formularza kontaktowego, i zostaje usunięta po wysłaniu zapytania lub wyczyszczeniu listy.',
             'Jedynie w chronionym hasłem panelu administracyjnym logowanie jest zapisywane w pamięci sesji przeglądarki na czas sesji; zostaje usunięte po zamknięciu karty.',
           ],
         },
@@ -239,6 +241,7 @@ export function getPrivacy(locale: Locale): LegalDocument {
         title: '6. Cookies und lokale Speicherung',
         body: [
           'Diese Website verwendet keine Cookies. Schriftarten werden von unserem eigenen Server geladen; eine Verbindung zu Google findet nicht statt.',
+          'Wenn du Teile zur Anfrage-Liste hinzufügst, wird diese Liste (Teilenummer, Name, Modell) ausschließlich lokal in deinem Browser gespeichert (Local Storage). Sie wird erst an uns übertragen, wenn du das Kontaktformular absendest, und danach bzw. beim Leeren der Liste gelöscht.',
           'Nur im passwortgeschützten Admin-Bereich wird die Anmeldung für die Dauer der Sitzung im Sitzungsspeicher deines Browsers abgelegt; sie wird beim Schließen des Tabs gelöscht.',
         ],
       },

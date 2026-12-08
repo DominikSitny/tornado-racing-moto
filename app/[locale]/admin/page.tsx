@@ -776,7 +776,10 @@ export default function AdminPage() {
                       </>
                     )}
                     {viewMode === 'parts' && (
-                      <h3 className="font-bold text-lg text-secondary truncate">{(item as Part).name}</h3>
+                      <h3 className="font-bold text-lg text-secondary truncate">
+                        {(item as Part).code && <span className="text-primary mr-2">{(item as Part).code}</span>}
+                        {(item as Part).name}
+                      </h3>
                     )}
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
@@ -822,8 +825,14 @@ export default function AdminPage() {
         <ModalContent>
           <ModalHeader>
             {ENTITY[viewMode].one} {modalMode === 'add' ? 'hinzufügen' : 'bearbeiten'}
+            {viewMode === 'parts' && modalMode === 'edit' && (editingItem as Part)?.code && (
+              <span className="ml-2 text-primary">Nr. {(editingItem as Part).code}</span>
+            )}
           </ModalHeader>
           <ModalBody>
+            {viewMode === 'parts' && modalMode === 'add' && (
+              <p className="text-sm text-gray-500 -mt-2">Die Teilenummer wird beim Speichern automatisch vergeben – im Namen bitte keine Nummer eintragen.</p>
+            )}
             {renderLanguageTabs()}
 
             {viewMode === 'parts' && (

@@ -6,7 +6,8 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Breadcrumb from '@/components/Breadcrumb';
 import { Button } from '@nextui-org/react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ListPlus } from 'lucide-react';
+import { useInquiryList } from '@/lib/inquiry-list';
 import { Category, Model, Part } from '@/lib/types';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -14,13 +15,17 @@ export default function PartView({ category, model, part }: { category: Category
   const locale = useLocale();
   const t = useTranslations('catalog');
   const tMsg = useTranslations('contactMessage');
+  const tInq = useTranslations('inquiry');
+  const inquiry = useInquiryList();
+  const inList = inquiry.has(part.id);
 
 
 
 
-  const contactMessage = `${tMsg('greeting')}\n\n${tMsg('interested')}\n\n${tMsg('partLabel')}: ${part.name}\n${tMsg('modelLabel')}: ${model.brand} ${model.designation}\n${tMsg('categoryLabel')}: ${category.name}\n\n${tMsg('pleaseContact')}\n\n${tMsg('regards')}`;
+  const contactMessage = `${tMsg('greeting')}\n\n${tMsg('interested')}\n\n${tMsg('partLabel')}: ${part.code ? `${part.code} ` : ''}${part.name}\n${tMsg('modelLabel')}: ${model.brand} ${model.designation}\n${tMsg('categoryLabel')}: ${category.name}\n\n${tMsg('pleaseContact')}\n\n${tMsg('regards')}`;
 
   const specs = [
+    ...(part.code ? [{ label: t('partNumber'), value: part.code }] : []),
     { label: t('category'), value: category.name, href: `/${locale}/categories/${category.id}` },
     { label: t('model'), value: `${model.brand} ${model.designation}`, href: `/${locale}/categories/${category.id}/${model.id}` },
     { label: t('price'), value: part.price || t('onRequest') },
@@ -38,7 +43,7 @@ export default function PartView({ category, model, part }: { category: Category
               label: `${model.brand} ${model.designation}`,
               href: `/${locale}/categories/${category.id}/${model.id}`,
             },
-            { label: part.name },
+            { label: part.code ? `${part.code} ${part.name}` : part.name },
           ]}
         />
 
@@ -58,6 +63,7 @@ export default function PartView({ category, model, part }: { category: Category
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-secondary/50 mb-4">
                 <span className="inline-block w-6 h-px bg-primary align-middle mr-3" />
                 {model.brand} {model.designation}
+                {part.code && <span className="text-primary"> · {t('numberShort')} {part.code}</span>}
               </p>
               <h1 className="font-display font-bold uppercase text-5xl md:text-6xl leading-[0.95] tracking-tight mb-5 text-balance">
                 {part.name}
@@ -107,6 +113,25 @@ export default function PartView({ category, model, part }: { category: Category
                   {t('backToParts')}
                 </Button>
               </div>
+              <button
+                type="button"
+                onClick={() =>
+                  inList
+                    ? inquiry.remove(part.id)
+                    : inquiry.add({
+                        id: part.id,
+                        code: part.code,
+                        name: part.name,
+                        model: `${model.brand} ${model.designation}`.trim(),
+                        href: `/categories/${category.id}/${model.id}/${part.id}`,
+                      })
+                }
+                aria-pressed={inList}
+                className={`mt-3 inline-flex items-center gap-2 self-start text-sm font-semibold transition-colors ${inList ? 'text-success-600' : 'text-secondary/70 hover:text-primary'}`}
+              >
+                {inList ? <Check size={16} /> : <ListPlus size={16} />}
+                {inList ? tInq('added') : tInq('add')}
+              </button>
             </div>
           </div>
         </section>

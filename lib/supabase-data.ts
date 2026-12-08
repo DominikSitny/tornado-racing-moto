@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { Category, Model, Part, Locale } from './types';
+import { byNumberThenName, partCode, splitNumberedName, stripNumber } from './part-number';
 
 // Helper: Get localized text
 function getLocalizedText(base: string, en: string | null, pl: string | null, locale: Locale): string {
@@ -13,45 +14,58 @@ function getLocalizedText(base: string, en: string | null, pl: string | null, lo
 // Natürliche Sortierung: „Teil 3.2“ vor „Teil 3.10“, Groß-/Kleinschreibung egal
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 const byName = (a: { name: string }, b: { name: string }) => collator.compare(a.name ?? '', b.name ?? '');
-const byModel = (a: { brand: string; designation: string }, b: { brand: string; designation: string }) =>
-  collator.compare(`${a.brand ?? ''} ${a.designation ?? ''}`, `${b.brand ?? ''} ${b.designation ?? ''}`);
+
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/**
+ * Lädt Kategorien, Modelle und Teile und vereinheitlicht die Nummern:
+ * - Teilenummer aus der Spalte `number`, sonst aus dem alten Namensformat "3.10 …"
+ * - Modellnummer aus der Spalte `number`, sonst aus den Namen seiner Teile
+ * - Namen werden immer ohne vorangestellte Nummer geliefert
+ * Sortiert wird nach Nummer, Kategorien nach Namen.
+ */
+async function loadCatalogRows() {
+  const [{ data: categories, error: catError }, { data: models, error: modelError }, { data: parts, error: partError }] =
+    await Promise.all([
+      supabase.from('categories').select('*'),
+      supabase.from('models').select('*'),
+      supabase.from('parts').select('*'),
+    ]);
+  if (catError) console.error('Error loading categories:', catError);
+  if (modelError) console.error('Error loading models:', modelError);
+  if (partError) console.error('Error loading parts:', partError);
+  if (!categories) return null;
+
+  const legacyModelNumber = new Map<string, number>();
+  const partRows: Row[] = (parts || []).map((part: Row) => {
+    const parsed = splitNumberedName(part.name);
+    if (parsed.modelNumber != null && !legacyModelNumber.has(part.model_id)) legacyModelNumber.set(part.model_id, parsed.modelNumber);
+    return {
+      ...part,
+      name: parsed.name,
+      name_en: part.name_en ? stripNumber(part.name_en) : part.name_en,
+      name_pl: part.name_pl ? stripNumber(part.name_pl) : part.name_pl,
+      number: part.number ?? parsed.partNumber ?? null,
+    };
+  });
+  const modelRows: Row[] = (models || []).map((model: Row) => ({
+    ...model,
+    number: model.number ?? legacyModelNumber.get(model.id) ?? null,
+    name: `${model.brand ?? ''} ${model.designation ?? ''}`,
+  }));
+
+  categories.sort(byName);
+  modelRows.sort(byNumberThenName);
+  partRows.sort(byNumberThenName);
+  const modelNumber = new Map(modelRows.map((m) => [m.id, m.number]));
+  return { categories: categories as Row[], models: modelRows, parts: partRows, modelNumber };
+}
 
 // Alle Kategorien mit Modellen und Teilen laden (mit Locale)
 export async function getAllCategoriesFromDb(locale: Locale = 'de'): Promise<Category[]> {
-  const { data: categories, error: catError } = await supabase
-    .from('categories')
-    .select('*')
-    .order('name');
-
-  if (catError || !categories) {
-    console.error('Error loading categories:', catError);
-    return [];
-  }
-
-  const { data: models, error: modelError } = await supabase
-    .from('models')
-    .select('*')
-    .order('brand');
-
-  if (modelError) {
-    console.error('Error loading models:', modelError);
-  }
-
-  const { data: parts, error: partError } = await supabase
-    .from('parts')
-    .select('*')
-    .order('name');
-
-  if (partError) {
-    console.error('Error loading parts:', partError);
-  }
-
-  categories.sort(byName);
-  models?.sort(byModel);
-  parts?.sort(byName);
-
-  // Daten zusammenführen mit Lokalisierung
-  return categories.map((cat) => ({
+  const rows = await loadCatalogRows();
+  if (!rows) return [];
+  return rows.categories.map((cat) => ({
     id: cat.id,
     name: getLocalizedText(cat.name, cat.name_en, cat.name_pl, locale),
     name_en: cat.name_en || '',
@@ -59,19 +73,22 @@ export async function getAllCategoriesFromDb(locale: Locale = 'de'): Promise<Cat
     description: getLocalizedText(cat.description, cat.description_en, cat.description_pl, locale),
     description_en: cat.description_en || '',
     description_pl: cat.description_pl || '',
-    models: (models || [])
+    models: rows.models
       .filter((m) => m.category_id === cat.id)
       .map((model) => ({
         id: model.id,
+        number: model.number ?? undefined,
         brand: model.brand,
         designation: model.designation,
         description: getLocalizedText(model.description, model.description_en, model.description_pl, locale),
         description_en: model.description_en || '',
         description_pl: model.description_pl || '',
-        parts: (parts || [])
+        parts: rows.parts
           .filter((p) => p.model_id === model.id)
           .map((part) => ({
             id: part.id,
+            number: part.number ?? undefined,
+            code: partCode(model.number, part.number),
             name: getLocalizedText(part.name, part.name_en, part.name_pl, locale),
             name_en: part.name_en || '',
             name_pl: part.name_pl || '',
@@ -86,40 +103,9 @@ export async function getAllCategoriesFromDb(locale: Locale = 'de'): Promise<Cat
 
 // Alle Kategorien RAW (für Admin - ohne Lokalisierung)
 export async function getAllCategoriesRaw(): Promise<Category[]> {
-  const { data: categories, error: catError } = await supabase
-    .from('categories')
-    .select('*')
-    .order('name');
-
-  if (catError || !categories) {
-    console.error('Error loading categories:', catError);
-    return [];
-  }
-
-  const { data: models, error: modelError } = await supabase
-    .from('models')
-    .select('*')
-    .order('brand');
-
-  if (modelError) {
-    console.error('Error loading models:', modelError);
-  }
-
-  const { data: parts, error: partError } = await supabase
-    .from('parts')
-    .select('*')
-    .order('name');
-
-  if (partError) {
-    console.error('Error loading parts:', partError);
-  }
-
-  categories.sort(byName);
-  models?.sort(byModel);
-  parts?.sort(byName);
-
-  // Daten zusammenführen (alle Felder)
-  return categories.map((cat) => ({
+  const rows = await loadCatalogRows();
+  if (!rows) return [];
+  return rows.categories.map((cat) => ({
     id: cat.id,
     name: cat.name || '',
     name_en: cat.name_en || '',
@@ -127,19 +113,22 @@ export async function getAllCategoriesRaw(): Promise<Category[]> {
     description: cat.description || '',
     description_en: cat.description_en || '',
     description_pl: cat.description_pl || '',
-    models: (models || [])
+    models: rows.models
       .filter((m) => m.category_id === cat.id)
       .map((model) => ({
         id: model.id,
+        number: model.number ?? undefined,
         brand: model.brand,
         designation: model.designation,
         description: model.description || '',
         description_en: model.description_en || '',
         description_pl: model.description_pl || '',
-        parts: (parts || [])
+        parts: rows.parts
           .filter((p) => p.model_id === model.id)
           .map((part) => ({
             id: part.id,
+            number: part.number ?? undefined,
+            code: partCode(model.number, part.number),
             name: part.name || '',
             name_en: part.name_en || '',
             name_pl: part.name_pl || '',
@@ -390,6 +379,31 @@ export async function deleteCategory(id: string) {
   if (!rows?.length) throw notFound('category');
 }
 
+// Nummern: Spalte `number` gibt es erst nach der Datenbank-Umstellung – bis dahin wird sie weggelassen
+const numberColumn = new Map<string, boolean>();
+async function hasNumberColumn(table: 'models' | 'parts') {
+  if (!numberColumn.has(table)) {
+    const { error } = await adminDb().from(table).select('number').limit(1);
+    numberColumn.set(table, !error);
+  }
+  return numberColumn.get(table)!;
+}
+
+/** Nächste freie Nummer (höchste vergebene + 1). Gelöschte Nummern werden nicht wiederverwendet. */
+async function nextNumber(table: 'models' | 'parts', scope?: { column: string; value: string }) {
+  let query = adminDb().from(table).select('number').not('number', 'is', null).order('number', { ascending: false }).limit(1);
+  if (scope) query = query.eq(scope.column, scope.value);
+  const { data, error } = await query;
+  if (error) throw translateDbError(error, table === 'models' ? 'model' : 'part', 'create');
+  return ((data?.[0]?.number as number | undefined) ?? 0) + 1;
+}
+
+const cleanNames = <T extends { name_en?: string | null; name_pl?: string | null }>(data: T) => ({
+  ...data,
+  ...(data.name_en ? { name_en: stripNumber(data.name_en) } : {}),
+  ...(data.name_pl ? { name_pl: stripNumber(data.name_pl) } : {}),
+});
+
 // Modell erstellen
 export async function createModel(model: { category_id: string } & ModelData) {
   const brand = required(model.brand, 'brand', 'Marke');
@@ -405,7 +419,8 @@ export async function createModel(model: { category_id: string } & ModelData) {
     'brand, designation'
   );
   const id = await uniqueId('model', slugify(`${brand}-${designation}`));
-  const { error } = await adminDb().from('models').insert({ ...model, brand, designation, id });
+  const number = (await hasNumberColumn('models')) ? { number: await nextNumber('models') } : {};
+  const { error } = await adminDb().from('models').insert({ ...model, brand, designation, id, ...number });
   if (error) throw translateDbError(error, 'model', 'create');
 }
 
@@ -438,38 +453,46 @@ export async function deleteModel(id: string) {
 
 // Teil erstellen
 export async function createPart(part: { model_id: string } & PartData) {
-  const name = required(part.name, 'name', 'Name (DE)');
+  const name = stripNumber(required(part.name, 'name', 'Name (DE)'));
+  if (!name) throw new AdminError('Bitte gib einen Namen ein – die Nummer wird automatisch vergeben.', 'name');
   if (!part.model_id) throw new AdminError('Es ist kein Modell ausgewählt.');
   await assertNoDuplicate(
     'part',
     { column: 'model_id', value: part.model_id },
-    (r) => same(r.name, name),
+    (r) => same(stripNumber(r.name), name),
     undefined,
     `Ein Teil „${name}“ gibt es bei diesem Modell schon.`,
     'name',
     'name'
   );
   const id = await uniqueId('part', slugify(name));
-  const { error } = await adminDb().from('parts').insert({ ...part, name, id });
+  const number = (await hasNumberColumn('parts'))
+    ? { number: await nextNumber('parts', { column: 'model_id', value: part.model_id }) }
+    : {};
+  const { error } = await adminDb().from('parts').insert({ ...cleanNames(part), name, id, ...number });
   if (error) throw translateDbError(error, 'part', 'create');
 }
 
 // Teil aktualisieren
 export async function updatePart(id: string, data: PartData) {
-  const name = required(data.name, 'name', 'Name (DE)');
+  const name = stripNumber(required(data.name, 'name', 'Name (DE)'));
+  if (!name) throw new AdminError('Bitte gib einen Namen ein – die Nummer bleibt erhalten.', 'name');
   const { data: current, error: loadError } = await adminDb().from('parts').select('model_id').eq('id', id).maybeSingle();
   if (loadError) throw translateDbError(loadError, 'part', 'update');
   if (!current) throw notFound('part');
   await assertNoDuplicate(
     'part',
     { column: 'model_id', value: current.model_id },
-    (r) => same(r.name, name),
+    (r) => same(stripNumber(r.name), name),
     id,
     `Ein Teil „${name}“ gibt es bei diesem Modell schon.`,
     'name',
     'name'
   );
-  const { error } = await adminDb().from('parts').update({ ...data, name }).eq('id', id);
+  // Nummer bleibt unverändert; eine versehentlich eingetippte Nummer im Namen wird entfernt
+  const { number: _ignored, ...rest } = data as PartData & { number?: unknown };
+  void _ignored;
+  const { error } = await adminDb().from('parts').update({ ...cleanNames(rest), name }).eq('id', id);
   if (error) throw translateDbError(error, 'part', 'update');
 }
 

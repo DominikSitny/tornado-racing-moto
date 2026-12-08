@@ -1,5 +1,9 @@
 export interface Part {
   id: string;
+  /** Fortlaufende Nummer innerhalb des Modells, z. B. 10 */
+  number?: number;
+  /** Vollständige Teilenummer, z. B. "3.10" */
+  code?: string;
   name: string;
   name_en?: string;
   name_pl?: string;
@@ -12,6 +16,8 @@ export interface Part {
 
 export interface Model {
   id: string;
+  /** Feste Modellnummer, z. B. 3 */
+  number?: number;
   brand: string;
   designation: string;
   description: string;

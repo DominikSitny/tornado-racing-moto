@@ -2,7 +2,9 @@
 
 import { useState, useRef, FormEvent } from 'react';
 import { Input, Textarea, Button } from '@nextui-org/react';
-import { Send, CheckCircle } from 'lucide-react';
+import { Send, CheckCircle, X } from 'lucide-react';
+import Link from 'next/link';
+import { useInquiryList } from '@/lib/inquiry-list';
 import { useTranslations, useLocale } from 'next-intl';
 
 interface FormState {
@@ -17,6 +19,9 @@ interface ContactFormProps {
 
 export default function ContactForm({ initialMessage = '' }: ContactFormProps) {
   const t = useTranslations('contact');
+  const tInq = useTranslations('inquiry');
+  const inquiry = useInquiryList();
+  const hasParts = inquiry.items.length > 0;
   const locale = useLocale();
   const [formData, setFormData] = useState<FormState>({
     name: '',
@@ -59,7 +64,8 @@ export default function ContactForm({ initialMessage = '' }: ContactFormProps) {
         newErrors.email = t('invalidEmail');
       }
     }
-    if (!formData.message.trim()) {
+    // With parts in the inquiry list the message is optional
+    if (!formData.message.trim() && !hasParts) {
       newErrors.message = t('required');
     }
 
@@ -75,12 +81,18 @@ export default function ContactForm({ initialMessage = '' }: ContactFormProps) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ ...formData, locale, website: honeypotRef.current?.value ?? '' }),
+        body: JSON.stringify({
+          ...formData,
+          locale,
+          website: honeypotRef.current?.value ?? '',
+          parts: inquiry.items.map(({ code, name, model }) => ({ code, name, model })),
+        }),
       });
 
       if (response.ok) {
         setSubmitted(true);
         setFormData({ name: '', email: '', message: '' });
+        inquiry.clear();
         setTimeout(() => {
           setSubmitted(false);
         }, 5000);
@@ -107,6 +119,39 @@ export default function ContactForm({ initialMessage = '' }: ContactFormProps) {
         {errors.form && (
           <div role="alert" className="mb-8 p-5 border-l-2 border-danger bg-danger-50">
             <p className="text-danger-700 font-medium">{errors.form}</p>
+          </div>
+        )}
+
+        {hasParts && (
+          <div className="mb-8 border border-secondary/15 bg-gray-50 p-4">
+            <div className="flex items-baseline justify-between gap-3 mb-3">
+              <p className="font-display font-semibold uppercase text-xl tracking-tight">
+                {tInq('title')} <span className="text-primary">({inquiry.items.length})</span>
+              </p>
+              <button type="button" onClick={inquiry.clear} className="text-xs text-secondary/50 hover:text-danger">
+                {tInq('clear')}
+              </button>
+            </div>
+            <ul className="divide-y divide-secondary/10">
+              {inquiry.items.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 py-2">
+                  <span className="font-mono text-xs text-primary w-12 shrink-0">{item.code ?? ''}</span>
+                  <Link href={`/${locale}${item.href}`} className="min-w-0 flex-1 hover:text-primary">
+                    <span className="block font-medium truncate">{item.name}</span>
+                    <span className="block text-xs text-secondary/50 truncate">{item.model}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => inquiry.remove(item.id)}
+                    className="p-1 text-secondary/40 hover:text-danger"
+                    aria-label={`${tInq('remove')}: ${item.name}`}
+                  >
+                    <X size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-secondary/50 mt-3">{tInq('hint')}</p>
           </div>
         )}
 
@@ -154,7 +199,7 @@ export default function ContactForm({ initialMessage = '' }: ContactFormProps) {
 
           <Textarea
             label={t('message')}
-            placeholder={t('messagePlaceholder')}
+            placeholder={hasParts ? tInq('messageOptional') : t('messagePlaceholder')}
             value={formData.message}
             onValueChange={(value) => handleChange('message', value)}
             isInvalid={!!errors.message}

@@ -40,7 +40,43 @@ const emailTemplates = {
   },
 };
 
-const LIMITS = { name: 100, email: 200, message: 5000 };
+const LIMITS = { name: 100, email: 200, message: 5000, parts: 50, partField: 200 };
+
+const PARTS_LABEL: Record<Locale, string> = { de: 'Angefragte Teile', en: 'Requested parts', pl: 'Zapytane części' };
+
+interface RequestedPart {
+  code: string;
+  name: string;
+  model: string;
+}
+
+/** Accepts only a short, clean list of { code, name, model } strings. */
+function readParts(value: unknown): RequestedPart[] {
+  if (!Array.isArray(value)) return [];
+  const clean = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, LIMITS.partField) : '');
+  return value
+    .slice(0, LIMITS.parts)
+    .map((p) => ({ code: clean(p?.code), name: clean(p?.name), model: clean(p?.model) }))
+    .filter((p) => p.name);
+}
+
+const partsText = (parts: RequestedPart[], label: string) =>
+  parts.length ? `${label}:\n${parts.map((p) => `- ${p.code ? p.code + ' ' : ''}${p.name} (${p.model})`).join('\n')}\n\n` : '';
+
+const partsHtml = (parts: RequestedPart[], label: string) =>
+  parts.length
+    ? `<h2 style="color: #001f3f; margin-top: 24px; font-size: 18px;">${label} (${parts.length})</h2>
+       <table style="width: 100%; border-collapse: collapse; background: white; border: 1px solid #e5e7eb;">
+         ${parts
+           .map(
+             (p) => `<tr>
+               <td style="padding: 8px 12px; border-bottom: 1px solid #f1f5f9; font-family: monospace; color: #dc2626; white-space: nowrap;">${escapeHtml(p.code)}</td>
+               <td style="padding: 8px 12px; border-bottom: 1px solid #f1f5f9;"><strong>${escapeHtml(p.name)}</strong><br><span style="color: #6b7280; font-size: 13px;">${escapeHtml(p.model)}</span></td>
+             </tr>`
+           )
+           .join('')}
+       </table>`
+    : '';
 
 const ERRORS = {
   de: {
@@ -82,8 +118,10 @@ export async function POST(request: NextRequest) {
     const name = String(body.name ?? '').trim();
     const email = String(body.email ?? '').trim();
     const message = String(body.message ?? '').trim();
+    const parts = readParts(body.parts);
 
-    if (!name || !email || !message) {
+    // A message is optional when parts from the inquiry list are attached
+    if (!name || !email || (!message && parts.length === 0)) {
       return NextResponse.json({ error: err.required }, { status: 400 });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > LIMITS.email) {
@@ -99,8 +137,8 @@ export async function POST(request: NextRequest) {
     await sendMail({
       to: mailConfig().inbox,
       replyTo: email,
-      subject: `Neue Kontaktanfrage von ${name.replace(/[\r\n]+/g, ' ')}`,
-      text: `Neue Kontaktanfrage über die Website\n\nName: ${name}\nE-Mail: ${email}\nSprache: ${locale.toUpperCase()}\n\nNachricht:\n${message}\n\n– Antworte einfach auf diese E-Mail, die Antwort geht direkt an ${email}.`,
+      subject: `Neue Kontaktanfrage von ${name.replace(/[\r\n]+/g, ' ')}${parts.length ? ` – ${parts.length} ${parts.length === 1 ? 'Teil' : 'Teile'}` : ''}`,
+      text: `Neue Kontaktanfrage über die Website\n\nName: ${name}\nE-Mail: ${email}\nSprache: ${locale.toUpperCase()}\n\n${partsText(parts, PARTS_LABEL.de)}Nachricht:\n${message || '–'}\n\n– Antworte einfach auf diese E-Mail, die Antwort geht direkt an ${email}.`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <div style="background: #001f3f; padding: 24px 30px;">
@@ -110,9 +148,10 @@ export async function POST(request: NextRequest) {
             <p style="margin: 6px 0;"><strong>Name:</strong> ${safe.name}</p>
             <p style="margin: 6px 0;"><strong>E-Mail:</strong> <a href="mailto:${safe.email}">${safe.email}</a></p>
             <p style="margin: 6px 0;"><strong>Sprache:</strong> ${locale.toUpperCase()}</p>
+            ${partsHtml(parts, PARTS_LABEL.de)}
             <h2 style="color: #001f3f; margin-top: 24px; font-size: 18px;">Nachricht</h2>
             <div style="background: white; padding: 20px; border: 1px solid #e5e7eb;">
-              <p style="margin: 0; white-space: pre-wrap;">${safe.message}</p>
+              <p style="margin: 0; white-space: pre-wrap;">${safe.message || "–"}</p>
             </div>
             <p style="color: #6b7280; font-size: 13px; margin-top: 20px;">Antworte einfach auf diese E-Mail – die Antwort geht direkt an ${safe.email}.</p>
           </div>
@@ -126,7 +165,7 @@ export async function POST(request: NextRequest) {
         to: email,
         replyTo: mailConfig().inbox,
         subject: template.subject,
-        text: `${template.greeting(name)}\n\n${template.body}\n${template.responseTime}\n\n${template.yourMessage}\n${message}\n\n${template.regards}\n${template.team}\n\n${template.footer}`,
+        text: `${template.greeting(name)}\n\n${template.body}\n${template.responseTime}\n\n${partsText(parts, PARTS_LABEL[locale])}${template.yourMessage}\n${message || '–'}\n\n${template.regards}\n${template.team}\n\n${template.footer}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <div style="background: #001f3f; padding: 24px 30px; border-bottom: 3px solid #dc2626;">
@@ -136,9 +175,10 @@ export async function POST(request: NextRequest) {
               <p style="font-size: 16px; color: #374151;">${template.greeting(safe.name)}</p>
               <p style="font-size: 16px; color: #374151; line-height: 1.6;">${template.body}</p>
               <p style="font-size: 16px; color: #374151; line-height: 1.6;">${template.responseTime}</p>
+              ${partsHtml(parts, PARTS_LABEL[locale])}
               <div style="background: white; padding: 20px; border: 1px solid #e5e7eb; margin: 20px 0;">
                 <p style="margin: 0 0 10px 0; color: #6b7280; font-size: 14px;"><strong>${template.yourMessage}</strong></p>
-                <p style="margin: 0; white-space: pre-wrap; color: #374151;">${safe.message}</p>
+                <p style="margin: 0; white-space: pre-wrap; color: #374151;">${safe.message || "–"}</p>
               </div>
               <p style="font-size: 16px; color: #374151;">${template.regards}<br><strong>${template.team}</strong></p>
             </div>

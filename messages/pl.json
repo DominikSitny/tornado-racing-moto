@@ -54,7 +54,9 @@
     "interestedContact": "Zapytaj o tę część",
     "noCategories": "Katalog jest obecnie aktualizowany. Zajrzyj później lub skontaktuj się z nami bezpośrednio.",
     "price": "Cena",
-    "lead": "Wybierz kategorię, potem model i odpowiednią część."
+    "lead": "Wybierz kategorię, potem model i odpowiednią część.",
+    "numberShort": "Nr",
+    "partNumber": "Numer części"
   },
   "contact": {
     "title": "Kontakt",
@@ -122,5 +124,25 @@
     "ctaText": "Podaj markę, model i rok produkcji – odezwiemy się z ofertą.",
     "workshopAlt": "Warsztat Tornado Racing Moto",
     "teamAlt": "Zespół Tornado Racing Moto"
+  },
+  "search": {
+    "open": "Szukaj w katalogu",
+    "button": "Szukaj",
+    "placeholder": "Szukaj części, numeru lub modelu …",
+    "close": "Zamknij",
+    "loading": "Ładowanie katalogu …",
+    "loadError": "Nie udało się załadować katalogu. Spróbuj ponownie.",
+    "hint": "Na przykład „3.10”, „HQS1”, „krzywka” lub „Jawa 500”.",
+    "noResults": "Brak wyników dla „{query}”.",
+    "model": "Model"
+  },
+  "inquiry": {
+    "add": "Dodaj do listy zapytania",
+    "added": "Na liście zapytania",
+    "remove": "Usuń",
+    "title": "Twoja lista zapytania",
+    "hint": "Te części zostaną wysłane razem z wiadomością.",
+    "messageOptional": "Opcjonalnie: marka, rocznik, pytania …",
+    "clear": "Wyczyść listę"
   }
 }

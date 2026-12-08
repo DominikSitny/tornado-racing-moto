@@ -54,7 +54,9 @@
     "interestedContact": "Inquire about this part",
     "noCategories": "Our catalog is currently being updated. Please check back later or contact us directly.",
     "price": "Price",
-    "lead": "Pick a category, then your model and the right part."
+    "lead": "Pick a category, then your model and the right part.",
+    "numberShort": "No.",
+    "partNumber": "Part number"
   },
   "contact": {
     "title": "Contact",
@@ -122,5 +124,25 @@
     "ctaText": "Send us the make, model and year – we will get back to you with a quote.",
     "workshopAlt": "Tornado Racing Moto workshop",
     "teamAlt": "The Tornado Racing Moto team"
+  },
+  "search": {
+    "open": "Search the catalog",
+    "button": "Search",
+    "placeholder": "Search part, number or model …",
+    "close": "Close",
+    "loading": "Loading catalog …",
+    "loadError": "The catalog could not be loaded. Please try again.",
+    "hint": "For example \"3.10\", \"HQS1\", \"camshaft\" or \"Jawa 500\".",
+    "noResults": "Nothing found for \"{query}\".",
+    "model": "Model"
+  },
+  "inquiry": {
+    "add": "Add to inquiry list",
+    "added": "In inquiry list",
+    "remove": "Remove",
+    "title": "Your inquiry list",
+    "hint": "These parts will be sent with your message.",
+    "messageOptional": "Optional: make, year, questions …",
+    "clear": "Clear list"
   }
 }

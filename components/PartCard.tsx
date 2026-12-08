@@ -27,8 +27,9 @@ export default function PartCard({ part, categoryId, modelId }: PartCardProps) {
         className="aspect-[4/3] w-full border-b border-secondary/10 [&_img]:transition-transform [&_img]:duration-500 group-hover:[&_img]:scale-[1.03]"
       />
       <div className="flex flex-col flex-1 p-6">
-        <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-secondary/50 mb-3">
-          {t('price')}: {part.price || t('onRequest')}
+        <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-secondary/50 mb-3 flex justify-between gap-3">
+          {part.code ? <span className="text-primary">{t('numberShort')} {part.code}</span> : <span />}
+          <span>{part.price || t('onRequest')}</span>
         </p>
         <h3 className="font-display font-bold uppercase text-2xl tracking-tight leading-none mb-2 group-hover:text-primary transition-colors">
           {part.name}

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import { supabase } from '@/lib/supabase';
-import { DEFAULT_OG_IMAGE, metaDescription } from '@/lib/catalog-server';
+import { DEFAULT_OG_IMAGE, findCategory, metaDescription } from '@/lib/catalog-server';
 import { SITE_URL } from '@/lib/site';
 
 const BASE_URL = SITE_URL;
@@ -14,41 +13,19 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, categoryId, modelId, partId } = await params;
 
-  // Fetch part data
-  const { data: part } = await supabase
-    .from('parts')
-    .select('name, name_en, name_pl, description, description_en, description_pl, image')
-    .eq('id', partId)
-    .single();
+  const category = await findCategory(locale, categoryId);
+  const model = category?.models.find((m) => m.id === modelId);
+  const part = model?.parts.find((p) => p.id === partId);
 
-  // Fetch model for context
-  const { data: model } = await supabase
-    .from('models')
-    .select('brand, designation')
-    .eq('id', modelId)
-    .single();
-
-  if (!part) {
+  if (!part || !model) {
     return {
       title: 'Teil nicht gefunden',
     };
   }
 
-  const getName = (loc: Locale) => {
-    if (loc === 'en' && part.name_en) return part.name_en;
-    if (loc === 'pl' && part.name_pl) return part.name_pl;
-    return part.name;
-  };
-
-  const getDescription = (loc: Locale) => {
-    if (loc === 'en' && part.description_en) return part.description_en;
-    if (loc === 'pl' && part.description_pl) return part.description_pl;
-    return part.description;
-  };
-
-  const name = getName(locale as Locale);
-  const description = getDescription(locale as Locale);
-  const modelName = model ? `${model.brand} ${model.designation}` : '';
+  const name = part.code ? `${part.code} ${part.name}` : part.name;
+  const description = part.description;
+  const modelName = `${model.brand} ${model.designation}`.trim();
 
   const metaTitle = modelName ? `${name} – ${modelName}` : name;
   const fallback: Record<Locale, string> = {

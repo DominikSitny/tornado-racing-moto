@@ -54,7 +54,9 @@
     "interestedContact": "Anfrage zu diesem Teil",
     "noCategories": "Der Katalog wird gerade aktualisiert. Bitte schau später noch einmal vorbei oder kontaktiere uns direkt.",
     "price": "Preis",
-    "lead": "Wähle eine Kategorie, dann dein Modell und das passende Teil."
+    "lead": "Wähle eine Kategorie, dann dein Modell und das passende Teil.",
+    "numberShort": "Nr.",
+    "partNumber": "Teilenummer"
   },
   "contact": {
     "title": "Kontakt",
@@ -122,5 +124,25 @@
     "ctaText": "Schick uns Hersteller, Modell und Baujahr – wir melden uns mit einem Angebot.",
     "workshopAlt": "Werkstatt von Tornado Racing Moto",
     "teamAlt": "Das Team von Tornado Racing Moto"
+  },
+  "search": {
+    "open": "Katalog durchsuchen",
+    "button": "Suchen",
+    "placeholder": "Teil, Nummer oder Modell suchen …",
+    "close": "Schließen",
+    "loading": "Katalog wird geladen …",
+    "loadError": "Der Katalog konnte nicht geladen werden. Bitte versuche es erneut.",
+    "hint": "Zum Beispiel „3.10“, „HQS1“, „Nockenwelle“ oder „Jawa 500“.",
+    "noResults": "Nichts gefunden für „{query}“.",
+    "model": "Modell"
+  },
+  "inquiry": {
+    "add": "Zur Anfrage-Liste",
+    "added": "In der Anfrage-Liste",
+    "remove": "Entfernen",
+    "title": "Deine Anfrage-Liste",
+    "hint": "Diese Teile werden mit deiner Nachricht verschickt.",
+    "messageOptional": "Optional: Hersteller, Baujahr, Fragen …",
+    "clear": "Liste leeren"
   }
 }
