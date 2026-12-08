@@ -349,7 +349,7 @@ export default function ProcessRace({ steps, header, cta, finishLabel, trackLabe
 
       {/* Track: small, top edge flush with the first line of the steps */}
       <div className="lg:col-span-3 lg:row-start-2 lg:self-start">
-        <div ref={rootRef} className="relative mx-auto max-w-[190px] lg:max-w-[210px] lg:mx-0">
+        <div ref={rootRef} className="relative mx-auto max-w-[240px] lg:max-w-[260px] lg:mx-0">
           <svg viewBox="0 0 400 520" className="w-full h-auto" role="img" aria-label={trackLabel}>
             <TrackArt uid={uid} />
 
@@ -406,8 +406,8 @@ export default function ProcessRace({ steps, header, cta, finishLabel, trackLabe
               const p = labelPoint(i);
               const lit = reached > i || (i === current && progress > 0);
               // move the badge from the centre line towards the infield
-              const dx = r2(((CX - p.x) / Math.hypot(CX - p.x, (TOP + BOTTOM) / 2 - p.y || 1)) * 52);
-              const dy = r2((((TOP + BOTTOM) / 2 - p.y) / Math.hypot(CX - p.x, (TOP + BOTTOM) / 2 - p.y || 1)) * 52);
+              const dx = r2(((CX - p.x) / Math.hypot(CX - p.x, (TOP + BOTTOM) / 2 - p.y || 1)) * 60);
+              const dy = r2((((TOP + BOTTOM) / 2 - p.y) / Math.hypot(CX - p.x, (TOP + BOTTOM) / 2 - p.y || 1)) * 60);
               return (
                 <g
                   key={`n${i}`}
@@ -417,8 +417,8 @@ export default function ProcessRace({ steps, header, cta, finishLabel, trackLabe
                   className="cursor-pointer transition-transform duration-300"
                   style={{ transform: `translate(${r2(p.x + dx)}px, ${r2(p.y + dy)}px) scale(${hovered === i ? 1.12 : 1})` }}
                 >
-                  <circle r="17" fill={lit ? COLORS.red : '#ffffff'} stroke={lit ? COLORS.red : '#ffffff'} strokeWidth="2" className="transition-colors duration-300" />
-                  <text textAnchor="middle" dominantBaseline="central" fontSize="13" fontFamily="var(--font-mono)" fill={lit ? '#ffffff' : '#001f3f'} className="transition-colors duration-300">
+                  <circle r="28" fill={lit ? COLORS.red : '#ffffff'} stroke={lit ? COLORS.red : '#ffffff'} strokeWidth="2" className="transition-colors duration-300" />
+                  <text textAnchor="middle" dominantBaseline="central" fontSize="27" fontWeight="700" fontFamily="var(--font-display)" fill={lit ? '#ffffff' : '#001f3f'} className="transition-colors duration-300">
                     {String(i + 1).padStart(2, '0')}
                   </text>
                 </g>
@@ -438,7 +438,7 @@ export default function ProcessRace({ steps, header, cta, finishLabel, trackLabe
                   ))
                 )}
               </g>
-              <text x="0" y="18" fontSize="14" fontFamily="var(--font-display)" fontWeight="700" fill={COLORS.fence} letterSpacing="1">
+              <text x="18" y="30" textAnchor="middle" fontSize="24" fontFamily="var(--font-display)" fontWeight="700" fill={COLORS.fence} letterSpacing="1">
                 {finishLabel.toUpperCase()}
               </text>
             </g>
