@@ -14,7 +14,7 @@ export const contactInfo = {
   },
   phones: [
     { label: 'PL', number: '+48 605 530 992' },
-    { label: 'DE', number: '+49 160 9873 4008' },
+    { label: 'DE', number: '+49 1520 8280064' },
   ],
   email: 'tornado-racing-moto@wp.pl',
   /**
