@@ -113,9 +113,8 @@ export default function PartView({ category, model, part }: { category: Category
                   {t('backToParts')}
                 </Button>
               </div>
-              <button
-                type="button"
-                onClick={() =>
+              <Button
+                onPress={() =>
                   inList
                     ? inquiry.remove(part.id)
                     : inquiry.add({
@@ -127,11 +126,15 @@ export default function PartView({ category, model, part }: { category: Category
                       })
                 }
                 aria-pressed={inList}
-                className={`mt-3 inline-flex items-center gap-2 self-start text-sm font-semibold transition-colors ${inList ? 'text-success-600' : 'text-secondary/70 hover:text-primary'}`}
+                color={inList ? 'success' : 'secondary'}
+                variant={inList ? 'flat' : 'solid'}
+                size="lg"
+                radius="sm"
+                startContent={inList ? <Check size={18} /> : <ListPlus size={18} />}
+                className="mt-3 w-full sm:w-auto sm:self-start font-semibold px-7"
               >
-                {inList ? <Check size={16} /> : <ListPlus size={16} />}
                 {inList ? tInq('added') : tInq('add')}
-              </button>
+              </Button>
             </div>
           </div>
         </section>
