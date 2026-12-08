@@ -56,7 +56,8 @@
     "price": "Preis",
     "lead": "Wähle eine Kategorie, dann dein Modell und das passende Teil.",
     "numberShort": "Nr.",
-    "partNumber": "Teilenummer"
+    "partNumber": "Teilenummer",
+    "searchCount": "{count, plural, one {# Treffer} other {# Treffer}}"
   },
   "contact": {
     "title": "Kontakt",
