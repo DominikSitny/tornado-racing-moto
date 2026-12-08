@@ -127,12 +127,8 @@
     "teamAlt": "The Tornado Racing Moto team"
   },
   "search": {
-    "open": "Search the catalog",
-    "button": "Search",
     "placeholder": "Search part, number or model …",
     "close": "Close",
-    "loading": "Loading catalog …",
-    "loadError": "The catalog could not be loaded. Please try again.",
     "hint": "For example \"3.10\", \"HQS1\", \"camshaft\" or \"Jawa 500\".",
     "noResults": "Nothing found for \"{query}\".",
     "model": "Model"

@@ -127,19 +127,15 @@
     "teamAlt": "Das Team von Tornado Racing Moto"
   },
   "search": {
-    "open": "Katalog durchsuchen",
-    "button": "Suchen",
     "placeholder": "Teil, Nummer oder Modell suchen …",
     "close": "Schließen",
-    "loading": "Katalog wird geladen …",
-    "loadError": "Der Katalog konnte nicht geladen werden. Bitte versuche es erneut.",
     "hint": "Zum Beispiel „3.10“, „HQS1“, „Nockenwelle“ oder „Jawa 500“.",
     "noResults": "Nichts gefunden für „{query}“.",
     "model": "Modell"
   },
   "inquiry": {
-    "add": "Zur Anfrage-Liste",
-    "added": "In der Anfrage-Liste",
+    "add": "Zur Anfrage-Liste hinzufügen",
+    "added": "Zur Anfrage-Liste hinzugefügt",
     "remove": "Entfernen",
     "title": "Deine Anfrage-Liste",
     "hint": "Diese Teile werden mit deiner Nachricht verschickt.",

@@ -16,7 +16,6 @@ import Image from 'next/image';
 import NextLink from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import LanguageSwitcher from './LanguageSwitcher';
-import SearchDialog from './SearchDialog';
 import { useInquiryList } from '@/lib/inquiry-list';
 
 export default function Navigation() {
@@ -69,8 +68,7 @@ export default function Navigation() {
       </NavbarContent>
 
       {/* Mobile Language Switcher */}
-      <NavbarContent className="sm:hidden gap-1" justify="end">
-        <SearchDialog variant="mobile" />
+      <NavbarContent className="sm:hidden" justify="end">
         <LanguageSwitcher />
       </NavbarContent>
 
@@ -105,9 +103,6 @@ export default function Navigation() {
             </NextLink>
           </NavbarItem>
         ))}
-        <NavbarItem>
-          <SearchDialog variant="desktop" />
-        </NavbarItem>
         <NavbarItem>
           <LanguageSwitcher />
         </NavbarItem>
