@@ -21,7 +21,7 @@ export default function Breadcrumb({ items }: BreadcrumbProps) {
     <div className="container pt-6 pb-2">
       <Breadcrumbs
         classNames={{
-          list: 'font-mono text-xs uppercase tracking-[0.12em]',
+          list: 'text-sm',
         }}
         itemClasses={{
           item: 'text-secondary/50 data-[current=true]:text-secondary',

@@ -16,7 +16,8 @@ const fontSans = Barlow({
 
 const fontDisplay = Barlow_Condensed({
   subsets: ['latin', 'latin-ext'],
-  weight: ['600', '700'],
+  weight: ['600', '700', '800'],
+  style: ['normal', 'italic'],
   variable: '--font-display',
 });
 

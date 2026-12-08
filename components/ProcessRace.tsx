@@ -343,13 +343,13 @@ export default function ProcessRace({ steps, header, cta, finishLabel, trackLabe
   const labelPoint = (i: number) => pointAt(segment * i + segment / 2);
 
   return (
-    <div className="container grid lg:grid-cols-12 gap-y-8 lg:gap-x-16 lg:gap-y-0">
-      {/* Header: first on mobile, top right on desktop */}
-      <div className="lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:self-end">{header}</div>
+    <div className="container grid lg:grid-cols-12 gap-y-8 lg:gap-x-12 lg:gap-y-10">
+      {/* Header: full width above track and steps */}
+      <div className="lg:col-span-12">{header}</div>
 
-      {/* Track: under the header on mobile, left column spanning both rows on desktop */}
-      <div className="lg:col-start-1 lg:col-span-5 lg:row-start-1 lg:row-span-2 lg:self-center">
-        <div ref={rootRef} className="relative mx-auto max-w-[300px] lg:max-w-none">
+      {/* Track: small, top edge flush with the first line of the steps */}
+      <div className="lg:col-span-3 lg:row-start-2 lg:self-start">
+        <div ref={rootRef} className="relative mx-auto max-w-[190px] lg:max-w-[210px] lg:mx-0">
           <svg viewBox="0 0 400 520" className="w-full h-auto" role="img" aria-label={trackLabel}>
             <TrackArt uid={uid} />
 
@@ -454,8 +454,8 @@ export default function ProcessRace({ steps, header, cta, finishLabel, trackLabe
       </div>
 
       {/* Steps */}
-      <div className="lg:col-start-6 lg:col-span-7 lg:row-start-2 flex flex-col">
-        <ol className="border-t border-secondary/15 lg:mt-10">
+      <div className="lg:col-start-4 lg:col-span-9 lg:row-start-2 flex flex-col">
+        <ol className="border-t border-secondary/15">
           {steps.map((step, i) => {
             const active = progress > 0 && i === current && !finished;
             const done = reached > i || (finished && i === steps.length - 1);

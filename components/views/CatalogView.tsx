@@ -71,7 +71,7 @@ export default function CatalogView({ categories }: { categories: Category[] }) 
                 </div>
               ) : (
                 <>
-                  <p className="font-mono text-xs uppercase tracking-[0.15em] text-secondary/50 mb-3">
+                  <p className="text-sm text-secondary/55 mb-3">
                     {t('searchCount', { count: results.length })}
                   </p>
                   <ul className="border-t border-secondary/15">
@@ -106,8 +106,8 @@ export default function CatalogView({ categories }: { categories: Category[] }) 
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-l border-t border-secondary/15">
-                {categories.map((category, i) => (
-                  <CategoryCard key={category.id} category={category} index={i + 1} />
+                {categories.map((category) => (
+                  <CategoryCard key={category.id} category={category} />
                 ))}
               </div>
             )}

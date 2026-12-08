@@ -18,15 +18,13 @@ export default function Footer() {
     { href: `/${locale}/contact`, label: tNav('contact') },
   ];
 
-  const headingClass = 'font-mono text-[11px] uppercase tracking-[0.2em] text-white/50 mb-4';
+  const headingClass = 'font-display font-bold uppercase text-lg tracking-tight text-white mb-3';
 
   return (
-    <footer className="bg-secondary text-white">
+    <footer className="bg-ink text-white">
       <div className="container py-14 grid gap-10 md:grid-cols-12">
         <div className="md:col-span-5">
-          <div className="inline-block bg-white p-1.5 rounded-sm">
-            <Image src="/logo.png" alt="Tornado Racing Cams" width={150} height={50} className="object-contain" />
-          </div>
+          <Image src="/tornado-logo.png" alt="Tornado Racing Cams" width={160} height={53} className="object-contain" />
           <p className="text-white/70 mt-5 max-w-xs">{tFooter('tagline')}</p>
         </div>
 
@@ -54,7 +52,7 @@ export default function Footer() {
             {contactInfo.phones.map((phone) => (
               <li key={phone.number}>
                 <a href={phoneHref(phone.number)} className="text-white/80 hover:text-white transition-colors">
-                  <span className="font-mono text-[11px] text-white/50 mr-2">{phone.label}</span>
+                  <span className="text-sm text-white/45 mr-2">{phone.label}</span>
                   {phone.number}
                 </a>
               </li>
@@ -83,7 +81,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <div className="container py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.15em] text-white/40">
+        <div className="container py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-white/45">
           <p>{tFooter('copyright', { year: new Date().getFullYear() })}</p>
           <nav className="flex gap-5" aria-label={`${tFooter('imprint')} / ${tFooter('privacy')}`}>
             <Link href={`/${locale}/impressum`} className="hover:text-white transition-colors">

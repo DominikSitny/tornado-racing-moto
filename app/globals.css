@@ -37,7 +37,6 @@ body {
     padding-right: 2rem;
   }
 }
-
 /* Speedway lap on the homepage (components/ProcessRace.tsx) */
 @keyframes race-flag-wave {
   0%, 100% { transform: skewY(0deg) scaleX(1); }

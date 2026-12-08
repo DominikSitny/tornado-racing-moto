@@ -173,7 +173,7 @@ export default function ContactForm({ initialMessage = '' }: ContactFormProps) {
             radius="sm"
             size="lg"
             classNames={{
-              label: 'font-mono text-[11px] uppercase tracking-[0.15em] text-secondary/60',
+              label: 'text-sm font-medium text-secondary/70',
               input: 'text-secondary placeholder:text-gray-400',
               inputWrapper: 'border-1 border-secondary/20 shadow-none hover:!border-secondary/40 group-data-[focus=true]:!border-secondary',
             }}
@@ -191,7 +191,7 @@ export default function ContactForm({ initialMessage = '' }: ContactFormProps) {
             radius="sm"
             size="lg"
             classNames={{
-              label: 'font-mono text-[11px] uppercase tracking-[0.15em] text-secondary/60',
+              label: 'text-sm font-medium text-secondary/70',
               input: 'text-secondary placeholder:text-gray-400',
               inputWrapper: 'border-1 border-secondary/20 shadow-none hover:!border-secondary/40 group-data-[focus=true]:!border-secondary',
             }}
@@ -209,7 +209,7 @@ export default function ContactForm({ initialMessage = '' }: ContactFormProps) {
             size="lg"
             minRows={5}
             classNames={{
-              label: 'font-mono text-[11px] uppercase tracking-[0.15em] text-secondary/60',
+              label: 'text-sm font-medium text-secondary/70',
               input: 'text-secondary placeholder:text-gray-400',
               inputWrapper: 'border-1 border-secondary/20 shadow-none hover:!border-secondary/40 group-data-[focus=true]:!border-secondary',
             }}

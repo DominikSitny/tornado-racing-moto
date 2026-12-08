@@ -23,7 +23,7 @@ export default function LegalPage({ doc }: { doc: LegalDocument }) {
                 ))}
               </div>
             ))}
-            <p className="font-mono text-xs uppercase tracking-[0.15em] text-secondary/50 mt-8">{doc.updated}</p>
+            <p className="text-sm text-secondary/55 mt-8">{doc.updated}</p>
             </div>
           </div>
         </section>

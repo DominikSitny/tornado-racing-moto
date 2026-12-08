@@ -34,7 +34,7 @@ export default function ModelView({ category, model }: { category: Category; mod
           <div className="container">
             <div className="flex items-baseline justify-between gap-4 mb-6">
               <h2 className="font-display font-bold uppercase text-3xl tracking-tight">{t('availableParts')}</h2>
-              <span className="font-mono text-xs uppercase tracking-[0.15em] text-secondary/50">
+              <span className="text-sm text-secondary/55">
                 {model.parts.length} {model.parts.length === 1 ? t('part') : t('parts')}
               </span>
             </div>

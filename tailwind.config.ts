@@ -19,6 +19,10 @@ const config: Config = {
       colors: {
         'primary-blue': '#001f3f',
         'accent-red': '#dc2626',
+        // Startseite (Rennsport): fast schwarzes Navy
+        ink: '#070d17',
+        // Bildfläche hinter Produktfotos – identisch mit dem Hintergrund der freigestellten Bilder
+        well: '#f2f2f2',
       },
     },
   },

@@ -15,12 +15,7 @@ export default function PageHeader({ breadcrumb, eyebrow, title, lead, children 
     <header className="border-b border-secondary/10">
       <Breadcrumb items={breadcrumb} />
       <div className="container pt-6 pb-10 md:pb-14">
-        {eyebrow && (
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-secondary/50 mb-4">
-            <span className="inline-block w-6 h-px bg-primary align-middle mr-3" />
-            {eyebrow}
-          </p>
-        )}
+        {eyebrow && <p className="text-sm font-semibold text-primary mb-2">{eyebrow}</p>}
         <h1 className="font-display font-bold uppercase text-5xl md:text-6xl lg:text-7xl leading-[0.95] tracking-tight text-balance max-w-4xl">
           {title}
         </h1>

@@ -2,30 +2,20 @@
 
 import { Button } from '@nextui-org/react';
 import Link from 'next/link';
+import Image from 'next/image';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import CategoryCard from '@/components/CategoryCard';
-import Image from 'next/image';
-import PhotoSlot from '@/components/PhotoSlot';
 import ProcessRace from '@/components/ProcessRace';
 import { siteImages } from '@/lib/site-images';
 import { Category } from '@/lib/types';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-
-function SectionLabel({ index, children, light }: { index: string; children: React.ReactNode; light?: boolean }) {
-  return (
-    <p className={`font-mono text-xs uppercase tracking-[0.2em] ${light ? 'text-white/60' : 'text-secondary/50'}`}>
-      <span className="text-primary">{index}</span> / {children}
-    </p>
-  );
-}
 
 export default function HomeView({ categories }: { categories: Category[] }) {
   const locale = useLocale();
   const t = useTranslations('home');
   const tCatalog = useTranslations('catalog');
-
 
   const facts = [
     { label: t('factShipping'), value: t('factShippingValue') },
@@ -43,98 +33,38 @@ export default function HomeView({ categories }: { categories: Category[] }) {
     <>
       <Navigation />
       <main>
-        {/* Hero */}
-        <section className="bg-secondary text-white">
-          {siteImages.hero ? (
-            <>
-              {/* Banner: full-width photo, text below so no rider is covered */}
-              <div className="relative w-full h-[clamp(240px,50vw,720px)] overflow-hidden">
-                <Image
-                  src={siteImages.hero}
-                  alt={t('heroAlt')}
-                  fill
-                  priority
-                  sizes="100vw"
-                  className="object-cover"
-                  style={{ objectPosition: '50% 68%' }}
-                />
-                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-secondary to-transparent" />
-              </div>
-              <div className="container pt-8 pb-14 md:pt-10 md:pb-16 grid lg:grid-cols-12 gap-8 lg:items-end">
-                <div className="lg:col-span-8">
-                  <p className="font-mono text-xs uppercase tracking-[0.2em] text-white/60 mb-6">
-                    <span className="inline-block w-6 h-px bg-primary align-middle mr-3" />
-                    {t('eyebrow')}
-                  </p>
-                  <h1 className="font-display font-bold uppercase text-[2.75rem] leading-[0.95] sm:text-6xl lg:text-7xl tracking-tight mb-6 text-balance">
-                    {t('title')}
-                  </h1>
-                  <p className="text-lg md:text-xl text-white/75 max-w-xl mb-10 leading-relaxed">
-                    {t('subtitle')}
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-3 lg:hidden">
-                    <Button
-                      as={Link}
-                      href={`/${locale}/categories`}
-                      color="primary"
-                      size="lg"
-                      radius="sm"
-                      endContent={<ArrowRight size={18} />}
-                      className="font-semibold px-7"
-                    >
-                      {t('toCatalog')}
-                    </Button>
-                    <Button
-                      as={Link}
-                      href={`/${locale}/contact`}
-                      variant="bordered"
-                      size="lg"
-                      radius="sm"
-                      className="font-semibold px-7 border-1 border-white/40 text-white hover:bg-white hover:text-secondary"
-                    >
-                      {t('contactUs')}
-                    </Button>
-                  </div>
-                </div>
-                <div className="hidden lg:flex lg:col-span-4 lg:justify-end gap-3 pb-1">
-                  <Button as={Link} href={`/${locale}/categories`} color="primary" size="lg" radius="sm" endContent={<ArrowRight size={18} />} className="font-semibold px-7">
-                    {t('toCatalog')}
-                  </Button>
-                  <Button
-                    as={Link}
-                    href={`/${locale}/contact`}
-                    variant="bordered"
-                    size="lg"
-                    radius="sm"
-                    className="font-semibold px-7 border-1 border-white/40 text-white hover:bg-white hover:text-secondary"
-                  >
-                    {t('contactUs')}
-                  </Button>
-                </div>
-              </div>
-            </>
-          ) : (
-          <div className="container grid lg:grid-cols-12 gap-10 lg:gap-12 py-14 md:py-20 lg:py-24 items-center">
-            <div className="lg:col-span-6">
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-white/60 mb-6">
-                <span className="inline-block w-6 h-px bg-primary align-middle mr-3" />
-                {t('eyebrow')}
-              </p>
-              <h1 className="font-display font-bold uppercase text-[2.75rem] leading-[0.95] sm:text-6xl lg:text-7xl tracking-tight mb-6 text-balance">
-                {t('title')}
-              </h1>
-              <p className="text-lg md:text-xl text-white/75 max-w-xl mb-10 leading-relaxed">
-                {t('subtitle')}
-              </p>
-              <div className="flex flex-col sm:flex-row gap-3">
+        {/* Hero – Rennsport: Foto oben, Text darunter, damit kein Fahrer verdeckt wird */}
+        <section className="bg-ink text-white">
+          {siteImages.hero && (
+            <div className="relative w-full h-[clamp(260px,48vw,700px)] overflow-hidden">
+              <Image
+                src={siteImages.hero}
+                alt={t('heroAlt')}
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover"
+                style={{ objectPosition: '50% 68%' }}
+              />
+              <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-ink via-ink/60 to-transparent" />
+            </div>
+          )}
+
+          <div className={`container ${siteImages.hero ? '-mt-12 md:-mt-16' : 'pt-16 md:pt-24'} relative pb-14 md:pb-20`}>
+            <h1 className="font-display font-extrabold italic uppercase text-[3.1rem] leading-[0.86] sm:text-7xl lg:text-[6.5rem] tracking-tight max-w-5xl text-balance">
+              {t('title')}
+            </h1>
+            <div className="mt-8 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
+              <p className="text-lg md:text-xl text-white/70 max-w-xl leading-relaxed">{t('subtitle')}</p>
+              <div className="flex flex-col sm:flex-row gap-3 shrink-0">
                 <Button
                   as={Link}
                   href={`/${locale}/categories`}
                   color="primary"
                   size="lg"
-                  radius="sm"
+                  radius="none"
                   endContent={<ArrowRight size={18} />}
-                  className="font-semibold px-7"
+                  className="font-bold uppercase tracking-wide px-8"
                 >
                   {t('toCatalog')}
                 </Button>
@@ -143,96 +73,74 @@ export default function HomeView({ categories }: { categories: Category[] }) {
                   href={`/${locale}/contact`}
                   variant="bordered"
                   size="lg"
-                  radius="sm"
-                  className="font-semibold px-7 border-1 border-white/40 text-white hover:bg-white hover:text-secondary"
+                  radius="none"
+                  className="font-bold uppercase tracking-wide px-8 border-1 border-white/30 text-white hover:bg-white hover:text-ink"
                 >
                   {t('contactUs')}
                 </Button>
               </div>
             </div>
-            <div className="lg:col-span-6">
-              <PhotoSlot
-                src={siteImages.hero}
-                alt={t('heroAlt')}
-                hint="hero.jpg"
-                priority
-                className="aspect-[4/3] w-full border border-white/10"
-              />
-            </div>
           </div>
-          )}
 
-          {/* Facts */}
-          <div className="border-t border-white/10">
-            <dl className="container grid sm:grid-cols-3">
+          <dl className="border-t border-white/10">
+            <div className="container grid sm:grid-cols-3">
               {facts.map((fact, i) => (
-                <div
-                  key={fact.label}
-                  className={`py-6 sm:px-6 first:sm:pl-0 ${i > 0 ? 'border-t sm:border-t-0 sm:border-l border-white/10' : ''}`}
-                >
-                  <dt className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/50 mb-1">{fact.label}</dt>
-                  <dd className="font-medium">{fact.value}</dd>
+                <div key={fact.label} className={`py-5 sm:px-6 first:sm:pl-0 ${i > 0 ? 'border-t sm:border-t-0 sm:border-l border-white/10' : ''}`}>
+                  <dt className="text-sm text-white/45">{fact.label}</dt>
+                  <dd className="font-semibold">{fact.value}</dd>
                 </div>
               ))}
-            </dl>
-          </div>
+            </div>
+          </dl>
         </section>
 
-        {/* Catalog */}
-        <section className="py-16 md:py-24">
+        {/* Kategorien – noch im dunklen Rennsport-Teil */}
+        <section className="bg-ink text-white pt-16 md:pt-20 pb-20 md:pb-28">
           <div className="container">
-            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-8">
               <div>
-                <SectionLabel index="01">{t('catalogLabel')}</SectionLabel>
-                <h2 className="font-display font-bold uppercase text-4xl md:text-5xl tracking-tight mt-3">{t('ourCatalog')}</h2>
-                <p className="text-secondary/70 mt-2">{t('catalogDesc')}</p>
+                <h2 className="font-display font-bold uppercase text-4xl md:text-5xl tracking-tight">{t('ourCatalog')}</h2>
+                <p className="text-white/60 mt-2">{t('catalogDesc')}</p>
               </div>
               {categories.length > 0 && (
                 <Link
                   href={`/${locale}/categories`}
-                  className="group inline-flex items-center gap-2 font-semibold text-secondary hover:text-primary transition-colors"
+                  className="group inline-flex items-center gap-2 font-semibold text-white/80 hover:text-white transition-colors"
                 >
                   {t('viewAll')}
-                  <ArrowUpRight size={18} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowRight size={18} className="text-primary transition-transform group-hover:translate-x-1" />
                 </Link>
               )}
             </div>
 
             {categories.length === 0 ? (
-              <div className="border border-dashed border-secondary/20 px-6 py-10 text-secondary/70">
-                {tCatalog('noCategories')}
-              </div>
+              <div className="border border-dashed border-white/20 px-6 py-10 text-white/70">{tCatalog('noCategories')}</div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-l border-t border-secondary/15">
-                {categories.map((category, i) => (
-                  <CategoryCard key={category.id} category={category} index={i + 1} />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-l border-t border-white/10">
+                {categories.map((category) => (
+                  <CategoryCard key={category.id} category={category} dark />
                 ))}
               </div>
             )}
           </div>
         </section>
 
-        {/* Process */}
-        <section id="ablauf" className="bg-gray-50 border-t border-secondary/10 py-16 md:py-24 scroll-mt-20">
+        {/* Ablauf – Speedway-Runde */}
+        <section id="ablauf" className="bg-gray-50 py-20 md:py-28 scroll-mt-20">
           <ProcessRace
             steps={steps}
             finishLabel={t('finish')}
             trackLabel={t('trackAria')}
-            header={
-              <>
-                <SectionLabel index="02">{t('processLabel')}</SectionLabel>
-                <h2 className="font-display font-bold uppercase text-4xl md:text-5xl tracking-tight mt-3">{t('processTitle')}</h2>
-              </>
-            }
+            header={<h2 className="font-display font-bold uppercase text-4xl md:text-5xl tracking-tight">{t('processTitle')}</h2>}
             cta={
               <Button
                 as={Link}
                 href={`/${locale}/contact`}
                 color="primary"
                 size="lg"
-                radius="sm"
+                radius="none"
                 endContent={<ArrowRight size={18} />}
-                className="font-semibold px-7"
+                className="font-bold uppercase tracking-wide px-8"
               >
                 {t('processCta')}
               </Button>

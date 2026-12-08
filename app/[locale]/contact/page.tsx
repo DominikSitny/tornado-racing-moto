@@ -39,7 +39,7 @@ export default function ContactPage() {
         <section className="py-14 md:py-20">
           <div className="container grid lg:grid-cols-12 gap-12 lg:gap-16">
             <div className="lg:col-span-7">
-              <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-secondary/50 mb-6">
+              <h2 className="font-display font-bold uppercase text-2xl tracking-tight mb-6">
                 <span className="text-primary">01</span> / {t('formTitle')}
               </h2>
               <Suspense
@@ -55,7 +55,7 @@ export default function ContactPage() {
 
             <aside className="lg:col-span-5 space-y-12">
               <div>
-                <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-secondary/50 mb-6">
+                <h2 className="font-display font-bold uppercase text-2xl tracking-tight mb-6">
                   <span className="text-primary">02</span> / {t('detailsTitle')}
                 </h2>
                 <ul className="border-t border-secondary/15">
@@ -67,7 +67,7 @@ export default function ContactPage() {
                         className="group flex items-center justify-between gap-4 py-4"
                       >
                         <span className="min-w-0">
-                          <span className="block font-mono text-[11px] uppercase tracking-[0.2em] text-secondary/50">{channel.label}</span>
+                          <span className="block text-sm text-secondary/55">{channel.label}</span>
                           <span className="block font-medium text-lg break-all group-hover:text-primary transition-colors">{channel.value}</span>
                         </span>
                         <ArrowUpRight size={18} className="shrink-0 text-secondary/40 group-hover:text-primary transition-colors" />
@@ -82,7 +82,7 @@ export default function ContactPage() {
                 <ul className="space-y-2">
                   {hints.map((hint, i) => (
                     <li key={hint} className="flex gap-3 text-secondary/75">
-                      <span className="font-mono text-sm text-primary">{String(i + 1).padStart(2, '0')}</span>
+                      <span aria-hidden className="block font-display font-extrabold italic text-5xl leading-none text-primary">{i + 1}</span>
                       {hint}
                     </li>
                   ))}
