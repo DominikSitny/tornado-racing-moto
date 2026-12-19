@@ -52,6 +52,11 @@ export async function sendMail(mail: { to: string; subject: string; html: string
   await getTransporter().sendMail({ from: config.from, ...mail });
 }
 
+/** Sends an already built message (used by the admin mailbox, which also stores a copy in the Sent folder). */
+export async function sendRawMail(envelope: { from: string; to: string[] }, raw: Buffer) {
+  await getTransporter().sendMail({ envelope, raw });
+}
+
 /** Escapes user input before it is placed into an HTML email. */
 export function escapeHtml(value: string) {
   return value

@@ -38,11 +38,13 @@ import {
   BarChart3,
   LayoutGrid,
   MessageSquareText,
+  Inbox,
 } from 'lucide-react';
 import Image from 'next/image';
 import PartImage from '@/components/PartImage';
 import AnalyticsPanel, { StatsLangSwitch } from '@/components/admin/AnalyticsPanel';
 import ReplyPanel from '@/components/admin/ReplyPanel';
+import MailPanel from '@/components/admin/MailPanel';
 import { STATS_LANG_KEY, STATS_STRINGS, type StatsLang } from '@/components/admin/stats-i18n';
 import { prepareImage, UnsupportedImageError, MIN_RECOMMENDED_EDGE } from '@/lib/prepare-image';
 import { Category, Model, Part } from '@/lib/types';
@@ -69,7 +71,9 @@ const sameText = (a: string, b: string) => a.trim().toLocaleLowerCase('de') === 
 
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [section, setSection] = useState<'catalog' | 'stats' | 'replies'>('catalog');
+  const [section, setSection] = useState<'catalog' | 'stats' | 'replies' | 'mail'>('catalog');
+  const [mailRefresh, setMailRefresh] = useState(0);
+  const [mailLoading, setMailLoading] = useState(false);
   const [statsRefresh, setStatsRefresh] = useState(0);
   const [statsLoading, setStatsLoading] = useState(false);
   // Sprache der Statistik (Deutsch/Polnisch) – wird im Browser gemerkt
@@ -712,7 +716,7 @@ export default function AdminPage() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h1 className="text-2xl font-bold text-secondary flex items-center gap-2">
-                {section === 'stats' ? st.title : section === 'replies' ? st.repliesTitle : 'Katalog-Verwaltung'}
+                {section === 'stats' ? st.title : section === 'replies' ? st.repliesTitle : section === 'mail' ? st.mailTitle : 'Katalog-Verwaltung'}
                 {section === 'catalog' && (
                   <Chip size="sm" color="primary" variant="flat" startContent={<Globe size={12} />}>
                     DE / EN / PL
@@ -766,14 +770,31 @@ export default function AdminPage() {
                 >
                   {st.replies}
                 </Button>
+                <Button
+                  size="sm"
+                  role="tab"
+                  aria-selected={section === 'mail'}
+                  variant={section === 'mail' ? 'solid' : 'light'}
+                  color={section === 'mail' ? 'primary' : 'default'}
+                  startContent={<Inbox size={16} />}
+                  onClick={() => setSection('mail')}
+                >
+                  {st.mail}
+                </Button>
               </div>
               {section !== 'catalog' && <StatsLangSwitch lang={statsLang} onChange={changeStatsLang} />}
               <Button
                 variant="flat"
                 size="sm"
-                startContent={section === 'stats' && statsLoading ? <Spinner size="sm" /> : <RefreshCw size={16} />}
-                onClick={section === 'stats' ? () => setStatsRefresh((n) => n + 1) : loadCatalog}
-                isDisabled={section === 'stats' && statsLoading}
+                startContent={(section === 'stats' && statsLoading) || (section === 'mail' && mailLoading) ? <Spinner size="sm" /> : <RefreshCw size={16} />}
+                onClick={
+                  section === 'stats'
+                    ? () => setStatsRefresh((n) => n + 1)
+                    : section === 'mail'
+                      ? () => setMailRefresh((n) => n + 1)
+                      : loadCatalog
+                }
+                isDisabled={(section === 'stats' && statsLoading) || (section === 'mail' && mailLoading)}
               >
                 {st.refresh}
               </Button>
@@ -791,7 +812,11 @@ export default function AdminPage() {
         </div>
       </header>
 
-      {section === 'replies' ? (
+      {section === 'mail' ? (
+        <main className="container mx-auto px-4 py-6">
+          <MailPanel password={password} lang={statsLang} refreshKey={mailRefresh} onLoadingChange={setMailLoading} />
+        </main>
+      ) : section === 'replies' ? (
         <main className="container mx-auto px-4 py-8">
           <ReplyPanel categories={categories} lang={statsLang} />
         </main>

@@ -96,7 +96,7 @@ const SIGNATURE_CLOSING: Record<ReplyLang, string> = {
   pl: 'Z poważaniem',
 };
 
-function signature(lang: ReplyLang, signer: string) {
+export function replySignature(lang: ReplyLang, signer: string) {
   const phones = contactInfo.phones.map((p) => `${p.number} (${p.label})`).join(' · ');
   const tel = lang === 'de' ? 'Tel.' : lang === 'en' ? 'Phone' : 'Tel.';
   return [
@@ -410,7 +410,12 @@ export const TEMPLATES: Record<TemplateId, TemplateDef> = {
 export const TEMPLATE_ORDER: TemplateId[] = ['confirm', 'offer', 'manufacture', 'questions', 'unavailable', 'payment', 'shipped', 'followup'];
 
 /** Baut Betreff und Text. `placeholder` liefert den Platzhalter für fehlende Angaben (in der Sprache der Admin-Oberfläche). */
-export function buildReply(id: TemplateId, input: ReplyInput, placeholder: (f: ReplyField) => string) {
+export function buildReply(
+  id: TemplateId,
+  input: ReplyInput,
+  placeholder: (f: ReplyField) => string,
+  opts: { signature?: boolean } = {}
+) {
   const tpl = TEMPLATES[id];
   const { date, dateShort } = formatDate(input.date, input.lang);
   const partsList = formatParts(input.parts);
@@ -447,7 +452,8 @@ export function buildReply(id: TemplateId, input: ReplyInput, placeholder: (f: R
     gen: pl.gen,
     dat: pl.dat,
   };
-  const body = `${tpl.body[input.lang](ctx)}\n\n${signature(input.lang, input.signer)}`;
+  const text = tpl.body[input.lang](ctx);
+  const body = opts.signature === false ? text : `${text}\n\n${replySignature(input.lang, input.signer)}`;
   // nur Pflichtangaben als fehlend melden
   const missingRequired = [...missing].filter((f) => tpl.required.includes(f));
   return { subject: tpl.subject[input.lang](ctx), body, missing: missingRequired };

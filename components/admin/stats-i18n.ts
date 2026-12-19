@@ -23,6 +23,8 @@ const de = {
   stats: 'Statistik',
   replies: 'Antworten',
   repliesTitle: 'Kundenantworten',
+  mail: 'Nachrichten',
+  mailTitle: 'Nachrichten mit Kunden',
   refresh: 'Aktualisieren',
   logout: 'Abmelden',
   // Zeiträume
@@ -154,6 +156,8 @@ const pl: StatsStrings = {
   stats: 'Statystyki',
   replies: 'Odpowiedzi',
   repliesTitle: 'Odpowiedzi dla klientów',
+  mail: 'Wiadomości',
+  mailTitle: 'Wiadomości od klientów',
   refresh: 'Odśwież',
   logout: 'Wyloguj',
   ranges: { 1: 'Dzisiaj', 7: '7 dni', 30: '30 dni', 90: '90 dni', 365: '1 rok' },
