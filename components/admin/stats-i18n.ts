@@ -21,6 +21,8 @@ const de = {
   title: 'Besucherstatistik',
   catalog: 'Katalog',
   stats: 'Statistik',
+  replies: 'Antworten',
+  repliesTitle: 'Kundenantworten',
   refresh: 'Aktualisieren',
   logout: 'Abmelden',
   // Zeiträume
@@ -150,6 +152,8 @@ const pl: StatsStrings = {
   title: 'Statystyki odwiedzin',
   catalog: 'Katalog',
   stats: 'Statystyki',
+  replies: 'Odpowiedzi',
+  repliesTitle: 'Odpowiedzi dla klientów',
   refresh: 'Odśwież',
   logout: 'Wyloguj',
   ranges: { 1: 'Dzisiaj', 7: '7 dni', 30: '30 dni', 90: '90 dni', 365: '1 rok' },

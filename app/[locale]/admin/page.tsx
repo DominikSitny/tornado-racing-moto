@@ -37,10 +37,12 @@ import {
   AlertTriangle,
   BarChart3,
   LayoutGrid,
+  MessageSquareText,
 } from 'lucide-react';
 import Image from 'next/image';
 import PartImage from '@/components/PartImage';
 import AnalyticsPanel, { StatsLangSwitch } from '@/components/admin/AnalyticsPanel';
+import ReplyPanel from '@/components/admin/ReplyPanel';
 import { STATS_LANG_KEY, STATS_STRINGS, type StatsLang } from '@/components/admin/stats-i18n';
 import { prepareImage, UnsupportedImageError, MIN_RECOMMENDED_EDGE } from '@/lib/prepare-image';
 import { Category, Model, Part } from '@/lib/types';
@@ -67,7 +69,7 @@ const sameText = (a: string, b: string) => a.trim().toLocaleLowerCase('de') === 
 
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [section, setSection] = useState<'catalog' | 'stats'>('catalog');
+  const [section, setSection] = useState<'catalog' | 'stats' | 'replies'>('catalog');
   const [statsRefresh, setStatsRefresh] = useState(0);
   const [statsLoading, setStatsLoading] = useState(false);
   // Sprache der Statistik (Deutsch/Polnisch) – wird im Browser gemerkt
@@ -81,7 +83,7 @@ export default function AdminPage() {
     localStorage.setItem(STATS_LANG_KEY, l);
   };
   // Im Statistik-Bereich folgen Titel und Knöpfe oben der gewählten Sprache
-  const st = STATS_STRINGS[section === 'stats' ? statsLang : 'de'];
+  const st = STATS_STRINGS[section === 'catalog' ? 'de' : statsLang];
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -710,7 +712,7 @@ export default function AdminPage() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h1 className="text-2xl font-bold text-secondary flex items-center gap-2">
-                {section === 'stats' ? st.title : 'Katalog-Verwaltung'}
+                {section === 'stats' ? st.title : section === 'replies' ? st.repliesTitle : 'Katalog-Verwaltung'}
                 {section === 'catalog' && (
                   <Chip size="sm" color="primary" variant="flat" startContent={<Globe size={12} />}>
                     DE / EN / PL
@@ -753,8 +755,19 @@ export default function AdminPage() {
                 >
                   {st.stats}
                 </Button>
+                <Button
+                  size="sm"
+                  role="tab"
+                  aria-selected={section === 'replies'}
+                  variant={section === 'replies' ? 'solid' : 'light'}
+                  color={section === 'replies' ? 'primary' : 'default'}
+                  startContent={<MessageSquareText size={16} />}
+                  onClick={() => setSection('replies')}
+                >
+                  {st.replies}
+                </Button>
               </div>
-              {section === 'stats' && <StatsLangSwitch lang={statsLang} onChange={changeStatsLang} />}
+              {section !== 'catalog' && <StatsLangSwitch lang={statsLang} onChange={changeStatsLang} />}
               <Button
                 variant="flat"
                 size="sm"
@@ -778,7 +791,11 @@ export default function AdminPage() {
         </div>
       </header>
 
-      {section === 'stats' ? (
+      {section === 'replies' ? (
+        <main className="container mx-auto px-4 py-8">
+          <ReplyPanel categories={categories} lang={statsLang} />
+        </main>
+      ) : section === 'stats' ? (
         <main className="container mx-auto px-4 py-8">
           <AnalyticsPanel password={password} refreshKey={statsRefresh} onLoadingChange={setStatsLoading} lang={statsLang} />
         </main>
