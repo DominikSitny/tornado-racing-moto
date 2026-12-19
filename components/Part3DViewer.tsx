@@ -7,9 +7,11 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { FINDER_MODEL_URL } from '@/lib/part-finder-3d';
+import { buildModel } from '@/lib/part-models/build';
+import type { ModelSpec } from '@/lib/part-models/types';
 
-/** Zeigt ein einzelnes Teil aus dem GM-500-Modell freigestellt und langsam drehend. */
-export default function Part3DViewer({ partKey, texts }: { partKey: string; texts: { loading: string; failed: string } }) {
+/** Zeigt ein Teil freigestellt und langsam drehend – gebaut aus Maßen oder aus dem GM-500-Blender-Modell. */
+export default function Part3DViewer({ spec, texts }: { spec: ModelSpec; texts: { loading: string; failed: string } }) {
   const ref = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
@@ -53,32 +55,52 @@ export default function Part3DViewer({ partKey, texts }: { partKey: string; text
     resize();
 
     let disposed = false;
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.load(
-      FINDER_MODEL_URL,
-      (gltf) => {
+    const show = (obj: THREE.Object3D) => {
+      scene.add(obj);
+      const b = new THREE.Box3().setFromObject(obj);
+      const center = b.getCenter(new THREE.Vector3());
+      const radius = b.getBoundingSphere(new THREE.Sphere()).radius;
+      const dist = (radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 0.78;
+      controls.target.copy(center);
+      camera.position.copy(center).add(new THREE.Vector3(0.9, 0.62, 1).normalize().multiplyScalar(dist));
+      camera.near = dist / 100;
+      camera.far = dist * 10;
+      camera.updateProjectionMatrix();
+      controls.minDistance = dist * 0.35;
+      controls.maxDistance = dist * 2.5;
+      setState('ready');
+    };
+    if (spec.kind === 'proc') {
+      // Teil aus Maßen bauen (sofort, ohne Download)
+      queueMicrotask(() => {
         if (disposed) return;
-        gltf.scene.updateMatrixWorld(true);
-        const part = gltf.scene.getObjectByName(partKey);
-        if (!part) return setState('failed');
-        scene.attach(part); // nur dieses Teil, an seiner Stelle im Motorrad
-        const b = new THREE.Box3().setFromObject(part);
-        const center = b.getCenter(new THREE.Vector3());
-        const radius = b.getBoundingSphere(new THREE.Sphere()).radius;
-        const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.78;
-        controls.target.copy(center);
-        camera.position.copy(center).add(new THREE.Vector3(0.9, 0.55, 1).normalize().multiplyScalar(dist));
-        camera.near = dist / 100;
-        camera.far = dist * 10;
-        camera.updateProjectionMatrix();
-        controls.minDistance = dist * 0.4;
-        controls.maxDistance = dist * 2.5;
-        setState('ready');
-      },
-      undefined,
-      () => !disposed && setState('failed')
-    );
+        try {
+          show(buildModel(spec.items));
+        } catch (err) {
+          console.error('3D-Modell', err);
+          setState('failed');
+        }
+      });
+    } else {
+      const loader = new GLTFLoader();
+      loader.setMeshoptDecoder(MeshoptDecoder);
+      loader.load(
+        FINDER_MODEL_URL,
+        (gltf) => {
+          if (disposed) return;
+          gltf.scene.updateMatrixWorld(true);
+          const g = new THREE.Group();
+          for (const n of spec.nodes) {
+            const o = gltf.scene.getObjectByName(n);
+            if (o) g.attach(o); // an seiner Stelle im Motorrad
+          }
+          if (!g.children.length) return setState('failed');
+          show(g);
+        },
+        undefined,
+        () => !disposed && setState('failed')
+      );
+    }
 
     renderer.setAnimationLoop(() => {
       controls.update();
@@ -100,7 +122,7 @@ export default function Part3DViewer({ partKey, texts }: { partKey: string; text
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [partKey]);
+  }, [spec]);
 
   return (
     <div ref={ref} className="absolute inset-0" style={{ background: 'radial-gradient(90% 80% at 50% 40%, #f4f5f7 0%, #d9dce1 100%)' }}>

@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import PartView from '@/components/views/PartView';
 import { BASE_URL, findCategory, jsonLd } from '@/lib/catalog-server';
+import { partModelSpec } from '@/lib/part-models/spec';
 
 export default async function PartPage({
   params,
@@ -14,6 +15,10 @@ export default async function PartPage({
   const part = model?.parts.find((p) => p.id === partId);
   if (!category || !model || !part) notFound();
 
+  // 3D-Modell aus den deutschen Katalogdaten ableiten (Maße stehen dort am verlässlichsten)
+  const dePart =
+    locale === 'de' ? part : (await findCategory('de', categoryId))?.models.find((m) => m.id === modelId)?.parts.find((p) => p.id === partId);
+  const model3d = partModelSpec(model.id, dePart ?? part);
   const tNav = await getTranslations({ locale, namespace: 'navigation' });
   const modelName = `${model.brand} ${model.designation}`.trim();
   const base = `${BASE_URL}/${locale}`;
@@ -49,7 +54,7 @@ export default async function PartPage({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(product)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(breadcrumbs)} />
-      <PartView category={category} model={model} part={part} />
+      <PartView category={category} model={model} part={part} model3d={model3d} />
     </>
   );
 }

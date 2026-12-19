@@ -2,6 +2,7 @@
 
 import PartImage from '@/components/PartImage';
 import Part3DPanel from '@/components/Part3DPanel';
+import type { ModelSpec } from '@/lib/part-models/types';
 import Link from 'next/link';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
@@ -13,7 +14,17 @@ import { useInquiryList } from '@/lib/inquiry-list';
 import { Category, Model, Part } from '@/lib/types';
 import { useLocale, useTranslations } from 'next-intl';
 
-export default function PartView({ category, model, part }: { category: Category; model: Model; part: Part }) {
+export default function PartView({
+  category,
+  model,
+  part,
+  model3d,
+}: {
+  category: Category;
+  model: Model;
+  part: Part;
+  model3d?: ModelSpec | null;
+}) {
   const locale = useLocale();
   const t = useTranslations('catalog');
   const tMsg = useTranslations('contactMessage');
@@ -61,7 +72,7 @@ export default function PartView({ category, model, part }: { category: Category
                 sizes="(min-width: 1024px) 58vw, 100vw"
                 className="aspect-[4/3] w-full"
               />
-              {part3d && <Part3DPanel partKey={part3d} />}
+              {model3d && <Part3DPanel spec={model3d} finderKey={part3d} />}
             </div>
 
             <div className="lg:col-span-5 flex flex-col">
