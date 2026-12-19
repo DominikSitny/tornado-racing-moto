@@ -210,34 +210,44 @@ export async function loadThread(email: string, days: number): Promise<MailMessa
     const collect = async (folder: string, direction: 'in' | 'out') => {
       const lock = await client.getMailboxLock(folder);
       try {
-        // Formular-Anfragen kommen vom eigenen Postfach mit dem Kunden als „Antwort an“ – daher beides suchen
-        const query =
-          direction === 'in'
-            ? { since, or: [{ from: target }, { header: { 'reply-to': target } }] }
-            : { since, to: target };
-        const uids = await client.search(query, { uid: true });
+        // Keine Server-Suche nach Adressen: wp.pl beantwortet z. B. die Suche im Feld „Antwort an“ nicht.
+        // Stattdessen wie bei der Gesprächsliste die Briefköpfe des Zeitraums holen und hier filtern.
+        const uids = await client.search({ since }, { uid: true });
         if (!uids || uids.length === 0) return;
-        const toMarkSeen: number[] = [];
-        for await (const msg of client.fetch(uids.slice(-60), { source: true, envelope: true, flags: true }, { uid: true })) {
-          // nochmal genau prüfen (die Server-Suche ist eine Teilwort-Suche)
+        const matching: number[] = [];
+        const unseen = new Set<number>();
+        for await (const msg of client.fetch(uids.slice(-1500), { envelope: true, flags: true }, { uid: true })) {
           const cp = direction === 'in' ? counterpartIn(msg, own) : counterpartOut(msg, own);
-          if (!cp || lower(cp.address) !== target || !msg.source) continue;
-          const parsed = await simpleParser(msg.source);
+          if (!cp || lower(cp.address) !== target) continue;
+          matching.push(msg.uid);
+          if (direction === 'in' && !msg.flags?.has('\\Seen')) unseen.add(msg.uid);
+        }
+        if (matching.length === 0) return;
+
+        // Volltext nur für die Nachrichten dieses Kunden (höchstens die neuesten 40); erst sammeln, dann auswerten
+        const raw: { uid: number; source: Buffer; envelopeDate?: Date | string; name: string }[] = [];
+        for await (const msg of client.fetch(matching.slice(-40), { source: true, envelope: true }, { uid: true })) {
+          if (!msg.source) continue;
+          const cp = direction === 'in' ? counterpartIn(msg, own) : counterpartOut(msg, own);
+          raw.push({ uid: msg.uid, source: msg.source, envelopeDate: msg.envelope?.date, name: cp?.name ?? '' });
+        }
+        for (const r of raw) {
+          const parsed = await simpleParser(r.source);
           const text = parsed.text?.trim() || (parsed.html ? htmlToText(parsed.html) : '');
           const refs = parsed.references ? (Array.isArray(parsed.references) ? parsed.references : [parsed.references]) : [];
           out.push({
-            id: `${direction}-${msg.uid}`,
+            id: `${direction}-${r.uid}`,
             direction,
-            date: new Date(parsed.date ?? msg.envelope?.date ?? 0).toISOString(),
+            date: new Date(parsed.date ?? r.envelopeDate ?? 0).toISOString(),
             subject: parsed.subject ?? '',
-            fromName: direction === 'in' ? cp.name : '',
+            fromName: direction === 'in' ? r.name : '',
             text,
             attachments: parsed.attachments.map((a) => a.filename || 'Anhang'),
             messageId: parsed.messageId ?? null,
             references: refs,
           });
-          if (direction === 'in' && !msg.flags?.has('\\Seen')) toMarkSeen.push(msg.uid);
         }
+        const toMarkSeen = raw.map((r) => r.uid).filter((uid) => unseen.has(uid));
         if (toMarkSeen.length) await client.messageFlagsAdd(toMarkSeen, ['\\Seen'], { uid: true });
       } finally {
         lock.release();
