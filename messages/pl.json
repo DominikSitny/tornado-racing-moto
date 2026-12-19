@@ -62,7 +62,12 @@
     "finderEyebrow": "Nowość: wyszukiwarka 3D",
     "finderTitle": "Poznaj GM 500 w 3D",
     "finderLead": "Otwórz silnik, rozsuń części i jednym kliknięciem znajdź pasującą część Tornado.",
-    "finderCta": "Otwórz wyszukiwarkę 3D"
+    "finderCta": "Otwórz wyszukiwarkę 3D",
+    "model3d": "Model 3D",
+    "model3dHint": "Przeciągnij, aby obrócić",
+    "model3dLoading": "Ładowanie modelu 3D …",
+    "model3dFailed": "Model 3D niedostępny",
+    "model3dWhole": "Zobacz w całym motocyklu"
   },
   "contact": {
     "title": "Kontakt",

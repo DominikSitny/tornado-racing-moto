@@ -1,12 +1,13 @@
 'use client';
 
 import PartImage from '@/components/PartImage';
+import Part3DPanel from '@/components/Part3DPanel';
 import Link from 'next/link';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Breadcrumb from '@/components/Breadcrumb';
 import { Button } from '@nextui-org/react';
-import { ArrowRight, Box, Check, ListPlus } from 'lucide-react';
+import { ArrowRight, Check, ListPlus } from 'lucide-react';
 import { partKeyForProduct } from '@/lib/part-finder-3d';
 import { useInquiryList } from '@/lib/inquiry-list';
 import { Category, Model, Part } from '@/lib/types';
@@ -60,6 +61,7 @@ export default function PartView({ category, model, part }: { category: Category
                 sizes="(min-width: 1024px) 58vw, 100vw"
                 className="aspect-[4/3] w-full"
               />
+              {part3d && <Part3DPanel partKey={part3d} />}
             </div>
 
             <div className="lg:col-span-5 flex flex-col">
@@ -130,16 +132,6 @@ export default function PartView({ category, model, part }: { category: Category
                   {inList ? tInq('added') : tInq('add')}
                 </Button>
               </div>
-              {part3d && (
-                <Link
-                  href={`/${locale}/teilefinder?teil=${part3d}`}
-                  className="mt-4 inline-flex items-center gap-2 self-start font-semibold text-secondary hover:text-primary transition-colors"
-                >
-                  <Box size={18} />
-                  {t('view3d')}
-                  <ArrowRight size={16} />
-                </Link>
-              )}
             </div>
           </div>
         </section>

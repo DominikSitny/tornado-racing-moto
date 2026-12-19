@@ -62,7 +62,12 @@
     "finderEyebrow": "New: 3D part finder",
     "finderTitle": "Explore the GM 500 in 3D",
     "finderLead": "Open the engine, explode the parts and find the matching Tornado part with one click.",
-    "finderCta": "Open 3D part finder"
+    "finderCta": "Open 3D part finder",
+    "model3d": "3D model",
+    "model3dHint": "Drag to rotate",
+    "model3dLoading": "Loading 3D model …",
+    "model3dFailed": "3D model not available",
+    "model3dWhole": "View in the complete bike"
   },
   "contact": {
     "title": "Contact",
