@@ -180,20 +180,33 @@ export interface MailMessage {
   references: string[];
 }
 
-/** Text aus HTML gewinnen, falls keine Textfassung vorhanden ist */
-function htmlToText(html: string) {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
+const NAMED: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", ndash: '–', mdash: '—', hellip: '…', bdquo: '„', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', euro: '€', shy: '' };
+
+/** HTML-Zeichen wie &lt; oder &#243; in echte Zeichen umwandeln */
+export function decodeEntities(s: string) {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === '#') {
+      const n = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m;
+    }
+    return NAMED[e.toLowerCase()] ?? m;
+  });
+}
+
+/** Lesbaren Text aus HTML gewinnen (Absätze bleiben erhalten, zitierte Teile beginnen mit „>“) */
+export function htmlToText(html: string) {
+  const text = html
+    .replace(/<(head|style|script)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\s+/g, ' ') // Zeilenumbrüche im HTML-Quelltext zählen nicht
+    .replace(/<blockquote[^>]*>/gi, '\n>\n')
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|tr|h\d|li)>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/<\/?(p|div|tr|h\d|li|ul|ol|table|blockquote|hr)\b[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, '');
+  return decodeEntities(text)
+    .split('\n')
+    .map((l) => l.replace(/[ \t\u00a0]+/g, ' ').trim())
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -233,7 +246,8 @@ export async function loadThread(email: string, days: number): Promise<MailMessa
         }
         for (const r of raw) {
           const parsed = await simpleParser(r.source);
-          const text = parsed.text?.trim() || (parsed.html ? htmlToText(parsed.html) : '');
+          // HTML bevorzugen: das Webmail von wp.pl liefert eine Textfassung ohne Zeilenumbrüche und mit &lt; statt <
+          const text = (parsed.html ? htmlToText(parsed.html) : '') || decodeEntities(parsed.text?.trim() ?? '');
           const refs = parsed.references ? (Array.isArray(parsed.references) ? parsed.references : [parsed.references]) : [];
           out.push({
             id: `${direction}-${r.uid}`,

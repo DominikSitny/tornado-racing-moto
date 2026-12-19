@@ -113,7 +113,12 @@ function splitQuote(text: string): [string, string] {
   const lines = text.split('\n');
   const markers = [/^>/, /^On .+wrote:$/i, /^Am .+schrieb.*:$/i, /^W dniu .+napisał.*:$/i, /^Dnia .+napisał.*:$/i, /^-{2,}\s*(Original|Ursprüngliche|Oryginalna)/i, /^From:\s/i, /^Von:\s/i, /^Od:\s/i];
   const idx = lines.findIndex((l) => markers.some((m) => m.test(l.trim())));
-  if (idx <= 0) return [text, ''];
+  if (idx <= 0) {
+    // Ersatz, falls die Zeilenumbrüche fehlen: Zitat-Einleitung mitten im Text suchen
+    const m = /(Dnia|W dniu) .{5,160}?napisał\(a\):|On .{5,160}? wrote:|Am .{5,160}? schrieb.{0,80}?:/.exec(text);
+    if (m && m.index > 0) return [text.slice(0, m.index).trimEnd(), text.slice(m.index)];
+    return [text, ''];
+  }
   return [lines.slice(0, idx).join('\n').trimEnd(), lines.slice(idx).join('\n')];
 }
 
