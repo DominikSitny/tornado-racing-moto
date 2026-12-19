@@ -67,6 +67,8 @@ const sameText = (a: string, b: string) => a.trim().toLocaleLowerCase('de') === 
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [section, setSection] = useState<'catalog' | 'stats'>('catalog');
+  const [statsRefresh, setStatsRefresh] = useState(0);
+  const [statsLoading, setStatsLoading] = useState(false);
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -739,16 +741,15 @@ export default function AdminPage() {
                   Statistik
                 </Button>
               </div>
-              {section === 'catalog' && (
-                <Button
-                  variant="flat"
-                  size="sm"
-                  startContent={<RefreshCw size={16} />}
-                  onClick={loadCatalog}
-                >
-                  Aktualisieren
-                </Button>
-              )}
+              <Button
+                variant="flat"
+                size="sm"
+                startContent={section === 'stats' && statsLoading ? <Spinner size="sm" /> : <RefreshCw size={16} />}
+                onClick={section === 'stats' ? () => setStatsRefresh((n) => n + 1) : loadCatalog}
+                isDisabled={section === 'stats' && statsLoading}
+              >
+                Aktualisieren
+              </Button>
               <Button
                 color="danger"
                 variant="flat"
@@ -765,7 +766,7 @@ export default function AdminPage() {
 
       {section === 'stats' ? (
         <main className="container mx-auto px-4 py-8">
-          <AnalyticsPanel password={password} />
+          <AnalyticsPanel password={password} refreshKey={statsRefresh} onLoadingChange={setStatsLoading} />
         </main>
       ) : (
       <main className="container mx-auto px-4 py-8">

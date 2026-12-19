@@ -7,12 +7,14 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   try {
-    const { password, days } = await request.json();
+    const { password, days, compare } = await request.json();
     if ((await verifyAdminPassword(password)) !== 'ok') {
       return NextResponse.json({ error: 'Falsches Passwort' }, { status: 401 });
     }
     const range = Math.min(Math.max(Number(days) || 7, 1), 400);
-    return NextResponse.json(await loadPageViews(range));
+    // Mit compare zusätzlich den Vorzeitraum laden (für „gegenüber vorher“), höchstens so weit wie gespeichert wird
+    const loadDays = compare ? Math.min(range * 2, 400) : range;
+    return NextResponse.json(await loadPageViews(loadDays));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('Statistik laden:', message);
