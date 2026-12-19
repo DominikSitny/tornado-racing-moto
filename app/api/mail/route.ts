@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminPassword } from '@/lib/supabase-data';
 import { MailNotConfiguredError } from '@/lib/mailer';
+import { toMailLang } from '@/lib/mail-footer';
 import { listThreads, loadThread, sendReply } from '@/lib/mailbox';
 
 /**
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
       if (!subject || !text) return NextResponse.json({ error: 'Betreff und Text dürfen nicht leer sein.' }, { status: 400 });
       const clean = (v: unknown) => (typeof v === 'string' && /^<[^<>\s]+>$/.test(v.trim()) ? v.trim() : null);
       const references = Array.isArray(body.references) ? body.references.map(clean).filter((r): r is string => !!r).slice(-20) : [];
-      return NextResponse.json(await sendReply({ to, subject, text, inReplyTo: clean(body.inReplyTo), references }));
+      return NextResponse.json(await sendReply({ to, subject, text, inReplyTo: clean(body.inReplyTo), references, lang: toMailLang(body.lang) }));
     }
     return NextResponse.json({ error: 'Unbekannte Aktion' }, { status: 400 });
   } catch (error) {

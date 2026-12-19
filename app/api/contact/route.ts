@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { escapeHtml, mailConfig, MailNotConfiguredError, sendMail } from '@/lib/mailer';
+import { MAIL_FOOTER, mailFooterHtml } from '@/lib/mail-footer';
 import { contactInfo } from '@/lib/contact-info';
 
 type Locale = 'de' | 'en' | 'pl';
@@ -14,7 +15,6 @@ const emailTemplates = {
     yourMessage: 'Ihre Nachricht:',
     regards: 'Mit freundlichen Grüßen,',
     team: 'Ihr Tornado Racing Moto Team',
-    footer: 'Tornado Racing Moto | Nockenwellen & Speedway-Motorteile',
   },
   en: {
     subject: 'Thank you for your message - Tornado Racing Moto',
@@ -25,7 +25,6 @@ const emailTemplates = {
     yourMessage: 'Your message:',
     regards: 'Best regards,',
     team: 'Your Tornado Racing Moto Team',
-    footer: 'Tornado Racing Moto | Camshafts & speedway engine parts',
   },
   pl: {
     subject: 'Dziękujemy za wiadomość - Tornado Racing Moto',
@@ -36,7 +35,6 @@ const emailTemplates = {
     yourMessage: 'Twoja wiadomość:',
     regards: 'Z poważaniem,',
     team: 'Zespół Tornado Racing Moto',
-    footer: 'Tornado Racing Moto | Wałki rozrządu i części żużlowe',
   },
 };
 
@@ -170,7 +168,7 @@ export async function POST(request: NextRequest) {
         to: email,
         replyTo: mailConfig().inbox,
         subject: template.subject,
-        text: `${template.greeting(name)}\n\n${template.body}\n${template.responseTime}\n\n${partsText(parts, PARTS_LABEL[locale])}${template.yourMessage}\n${message || '–'}\n\n${template.regards}\n${template.team}\n\n${template.footer}`,
+        text: `${template.greeting(name)}\n\n${template.body}\n${template.responseTime}\n\n${partsText(parts, PARTS_LABEL[locale])}${template.yourMessage}\n${message || '–'}\n\n${template.regards}\n${template.team}\n\n${MAIL_FOOTER[locale]}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <div style="background: #001f3f; padding: 24px 30px; border-bottom: 3px solid #dc2626;">
@@ -187,9 +185,7 @@ export async function POST(request: NextRequest) {
               </div>
               <p style="font-size: 16px; color: #374151;">${template.regards}<br><strong>${template.team}</strong></p>
             </div>
-            <div style="padding: 16px; text-align: center; color: #6b7280; font-size: 12px; border-top: 1px solid #e5e7eb;">
-              <p style="margin: 0;">${template.footer}</p>
-            </div>
+${mailFooterHtml(locale)}
           </div>
         `,
       });

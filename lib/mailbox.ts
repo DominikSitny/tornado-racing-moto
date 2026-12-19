@@ -1,5 +1,6 @@
 import { ImapFlow, type FetchMessageObject, type MessageAddressObject } from 'imapflow';
 import { simpleParser } from 'mailparser';
+import { MAIL_FOOTER, mailFooterHtml, type MailLang } from './mail-footer';
 import MailComposer from 'nodemailer/lib/mail-composer';
 import { escapeHtml, MailNotConfiguredError, mailConfig, sendRawMail } from './mailer';
 
@@ -247,7 +248,12 @@ export async function loadThread(email: string, days: number): Promise<MailMessa
         for (const r of raw) {
           const parsed = await simpleParser(r.source);
           // HTML bevorzugen: das Webmail von wp.pl liefert eine Textfassung ohne Zeilenumbrüche und mit &lt; statt <
-          const text = (parsed.html ? htmlToText(parsed.html) : '') || decodeEntities(parsed.text?.trim() ?? '');
+          let text = (parsed.html ? htmlToText(parsed.html) : '') || decodeEntities(parsed.text?.trim() ?? '');
+          // eigene Fußzeile im Chat nicht jedes Mal wiederholen
+          for (const f of Object.values(MAIL_FOOTER)) {
+            const i = text.lastIndexOf(f);
+            if (i >= 0 && text.slice(i + f.length).trim() === '') text = text.slice(0, i).replace(/\n-{2}\s*$/, '').trimEnd();
+          }
           const refs = parsed.references ? (Array.isArray(parsed.references) ? parsed.references : [parsed.references]) : [];
           out.push({
             id: `${direction}-${r.uid}`,
@@ -282,14 +288,20 @@ export async function sendReply(input: {
   text: string;
   inReplyTo?: string | null;
   references?: string[];
+  lang?: MailLang;
 }): Promise<{ savedToSent: boolean }> {
   const c = mailConfig();
-  const html = `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #111;">${escapeHtml(input.text).replace(/\n/g, '<br>')}</div>`;
+  const lang = input.lang ?? 'de';
+  // gleiche Fußzeile wie in der Bestätigungs-Mail nach einer Kontaktanfrage
+  const html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px;">
+            <div style="padding: 4px 0 24px; font-size: 14px; line-height: 1.5; color: #111;">${escapeHtml(input.text).replace(/\n/g, '<br>')}</div>${mailFooterHtml(lang)}
+          </div>`;
   const composer = new MailComposer({
     from: c.from,
     to: input.to,
     subject: input.subject,
-    text: input.text,
+    text: `${input.text}\n\n--\n${MAIL_FOOTER[lang]}`,
     html,
     inReplyTo: input.inReplyTo ?? undefined,
     references: input.references?.length ? input.references : undefined,

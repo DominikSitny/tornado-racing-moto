@@ -294,6 +294,7 @@ export default function MailPanel({
         to: to.trim(),
         subject,
         text: fullText,
+        lang: replyLang,
         inReplyTo: lastIn?.messageId ?? null,
         references: lastIn ? [...lastIn.references, lastIn.messageId] : [],
       });
