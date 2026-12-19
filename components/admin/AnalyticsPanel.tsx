@@ -31,80 +31,44 @@ import {
   WeekHourHeatmap,
   type TimeBucket,
 } from './charts';
+import { STATS_STRINGS, StatsLangContext, useStatsT, type StatsLang, type StatsStrings } from './stats-i18n';
 
-const RANGES = [
-  { days: 1, label: 'Heute', prev: 'gestern' },
-  { days: 7, label: '7 Tage', prev: 'Vorwoche' },
-  { days: 30, label: '30 Tage', prev: '30 Tagen davor' },
-  { days: 90, label: '90 Tage', prev: '90 Tagen davor' },
-  { days: 365, label: '1 Jahr', prev: '' },
-];
+const RANGE_DAYS = [1, 7, 30, 90, 365];
 /** Bis zu dieser Länge wird der Vorzeitraum mitgeladen (gespeichert werden gut 13 Monate). */
 const MAX_COMPARE_DAYS = 200;
 
-const PAGE_LABEL: Record<string, string> = {
-  '': 'Startseite',
-  categories: 'Katalog (Übersicht)',
-  contact: 'Kontakt',
-  about: 'Über uns',
-  impressum: 'Impressum',
-  datenschutz: 'Datenschutz',
-};
-
 const FLAG: Record<string, string> = { de: '🇩🇪', en: '🇬🇧', pl: '🇵🇱' };
-const LANG_NAME: Record<string, string> = { de: 'Deutsch', en: 'Englisch', pl: 'Polnisch' };
+const BROWSER_ORDER = ['Chrome', 'Safari', 'Firefox', 'Edge', 'Samsung Internet', 'Opera'];
+const OS_ORDER = ['Windows', 'Android', 'iOS', 'macOS', 'Linux'];
 
-// Farbe folgt dem Eintrag – nicht der Platzierung
-const LANG_COLORS = { Deutsch: SERIES[0], Englisch: SERIES[1], Polnisch: SERIES[2] };
-const DEVICE_COLORS = { Computer: SERIES[0], Handy: SERIES[1], Tablet: SERIES[2] };
-const BROWSER_COLORS = {
-  Chrome: SERIES[0],
-  Safari: SERIES[1],
-  Firefox: SERIES[2],
-  Edge: SERIES[3],
-  'Samsung Internet': SERIES[4],
-  Opera: SERIES[5],
-};
-const OS_COLORS = { Windows: SERIES[0], Android: SERIES[1], iOS: SERIES[2], macOS: SERIES[3], Linux: SERIES[4] };
-const RETURN_COLORS = { 'An 1 Tag': SERIES[0], 'An 2 Tagen': SERIES[1], 'An 3+ Tagen': SERIES[2] };
+/** Farbe folgt dem Eintrag (nicht der Platzierung): feste Reihenfolge → Farbe */
+const colorMap = (labels: string[]) => Object.fromEntries(labels.map((l, i) => [l, SERIES[i]]));
 
-const countryName = (() => {
+function makeCountryName(locale: string, unknown: string) {
   let dn: Intl.DisplayNames | null = null;
   try {
-    dn = new Intl.DisplayNames(['de'], { type: 'region' });
+    dn = new Intl.DisplayNames([locale], { type: 'region' });
   } catch {
     dn = null;
   }
   return (code: string | null) => {
-    if (!code) return 'Unbekannt';
+    if (!code) return unknown;
     try {
       return dn?.of(code) ?? code;
     } catch {
       return code;
     }
   };
-})();
+}
 
-function pageLabel(v: PageView, names: CatalogNames): string {
-  if (v.part_id) return names.parts[v.part_id] ?? 'Teil (gelöscht)';
-  if (v.model_id) return `Modell ${names.models[v.model_id] ?? '(gelöscht)'}`;
-  if (v.category_id) return `Kategorie ${names.categories[v.category_id] ?? '(gelöscht)'}`;
+function pageLabel(v: PageView, names: CatalogNames, t: StatsStrings): string {
+  if (v.part_id) return names.parts[v.part_id] ?? t.partDeleted;
+  if (v.model_id) return t.model(names.models[v.model_id]);
+  if (v.category_id) return t.category(names.categories[v.category_id]);
   const seg = v.path.split('/').filter(Boolean);
   const key = (['de', 'en', 'pl'].includes(seg[0]) ? seg.slice(1) : seg).join('/');
-  return PAGE_LABEL[key] ?? v.path;
+  return t.pages[key] ?? v.path;
 }
-
-function place(v: PageView): string {
-  const parts = [v.city, countryName(v.country)].filter(Boolean);
-  return parts.length ? parts.join(', ') : 'Unbekannt';
-}
-
-const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-const dateTime = (iso: string) =>
-  new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
-const day = (iso: string | Date) =>
-  new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
 function DeviceIcon({ device }: { device: string | null }) {
   if (device === 'Handy') return <Smartphone size={14} />;
@@ -215,15 +179,39 @@ function makeBuckets(views: PageView[], days: number, now: Date) {
   return { unit, buckets };
 }
 
+/** Umschalter Deutsch / Polnisch */
+export function StatsLangSwitch({ lang, onChange }: { lang: StatsLang; onChange: (l: StatsLang) => void }) {
+  return (
+    <div className="flex rounded-lg bg-gray-100 p-1 gap-1" role="group" aria-label="Sprache / Język">
+      {(['de', 'pl'] as StatsLang[]).map((l) => (
+        <Button
+          key={l}
+          size="sm"
+          variant={lang === l ? 'solid' : 'light'}
+          color={lang === l ? 'secondary' : 'default'}
+          aria-pressed={lang === l}
+          onClick={() => onChange(l)}
+          className="min-w-0 px-3"
+        >
+          {l === 'de' ? '🇩🇪 DE' : '🇵🇱 PL'}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 export default function AnalyticsPanel({
   password,
   refreshKey = 0,
   onLoadingChange,
+  lang = 'de',
 }: {
   password: string;
   refreshKey?: number;
   onLoadingChange?: (loading: boolean) => void;
+  lang?: StatsLang;
 }) {
+  const t = STATS_STRINGS[lang];
   const [days, setDays] = useState(7);
   const [data, setData] = useState<{ views: PageView[]; names: CatalogNames; truncated: boolean } | null>(null);
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
@@ -249,14 +237,14 @@ export default function AnalyticsPanel({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError({ message: body.error || `Fehler (HTTP ${res.status})`, details: body.details });
+        setError({ message: body.error || `HTTP ${res.status}`, details: body.details });
         setData(null);
       } else {
         setData(body);
         setLoadedAt(new Date());
       }
     } catch (e) {
-      setError({ message: 'Keine Verbindung zum Server.', details: e instanceof Error ? e.message : String(e) });
+      setError({ message: '__offline__', details: e instanceof Error ? e.message : String(e) });
     } finally {
       setLoading(false);
     }
@@ -272,27 +260,28 @@ export default function AnalyticsPanel({
   const stats = useMemo(() => {
     if (!data || !loadedAt) return null;
     const { names } = data;
+    const loc = t.locale;
+    const countryName = makeCountryName(loc, t.unknown);
+    const dayFmt = (d: Date) => d.toLocaleDateString(loc, { weekday: 'short', day: '2-digit', month: '2-digit' });
+
     const cutoff = loadedAt.getTime() - days * 86400_000;
     const views = data.views.filter((v) => new Date(v.created_at).getTime() >= cutoff);
     const prevViews = days <= MAX_COMPARE_DAYS ? data.views.filter((v) => new Date(v.created_at).getTime() < cutoff) : null;
 
     const pageViews = views.filter((v) => v.kind === 'view');
-    const inquiries = views.filter((v) => v.kind === 'inquiry');
     const visitors = groupVisitors(views);
     const anonymous = pageViews.filter((v) => !v.visitor_id);
 
     // Zeitverlauf
     const { unit, buckets } = makeBuckets(views, days, loadedAt);
     const fmtAxis = (d: Date) =>
-      unit === 'hour'
-        ? `${d.getHours()}h`
-        : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+      unit === 'hour' ? `${d.getHours()}h` : d.toLocaleDateString(loc, { day: '2-digit', month: '2-digit' });
     const fmtLong = (d: Date) =>
       unit === 'hour'
-        ? `${day(d)}, ${d.getHours()}–${d.getHours() + 1} Uhr`
+        ? `${dayFmt(d)}, ${t.hourRange(d.getHours())}`
         : unit === 'day'
-          ? d.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
-          : `Woche ab ${d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+          ? d.toLocaleDateString(loc, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
+          : t.weekFrom(d.toLocaleDateString(loc, { day: '2-digit', month: '2-digit', year: 'numeric' }));
     const timeBuckets: TimeBucket[] = buckets.map((b) => ({
       key: b.start.toISOString(),
       label: fmtAxis(b.start),
@@ -301,9 +290,13 @@ export default function AnalyticsPanel({
       marker: b.inquiries > 0,
       extra: (
         <>
-          <p className="text-gray-500">Besucher (wiedererkennbar): {b.visitors.size}</p>
-          <p className="text-gray-500">Teile-Aufrufe: {b.parts}</p>
-          {b.inquiries > 0 && <p className="font-semibold">✉ {b.inquiries} Anfrage{b.inquiries > 1 ? 'n' : ''}</p>}
+          <p className="text-gray-500">
+            {t.tipVisitors}: {b.visitors.size}
+          </p>
+          <p className="text-gray-500">
+            {t.tipParts}: {b.parts}
+          </p>
+          {b.inquiries > 0 && <p className="font-semibold">✉ {t.inquiriesCount(b.inquiries)}</p>}
         </>
       ),
     }));
@@ -316,24 +309,22 @@ export default function AnalyticsPanel({
     }
     const byHour = Array.from({ length: 24 }, (_, h) => ({
       label: String(h),
-      long: `${h}–${h + 1} Uhr`,
+      long: t.hourRange(h),
       value: grid.reduce((a, row) => a + row[h], 0),
     }));
-    const byWeekday = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((label, i) => ({
-      label,
-      value: grid[i].reduce((a, c) => a + c, 0),
-    }));
+    const byWeekday = t.weekdays.map((label, i) => ({ label, value: grid[i].reduce((a, c) => a + c, 0) }));
 
     // Weg durch den Katalog (nur wiedererkennbare Besucher)
     const reached = (pred: (v: PageView) => boolean) => visitors.filter((vis) => vis.views.some(pred)).length;
-    const funnel = [
-      { label: 'Besucher', value: visitors.length },
-      { label: 'Katalog geöffnet', value: reached((v) => v.path.includes('/categories')) },
-      { label: 'Kategorie angesehen', value: reached((v) => !!v.category_id) },
-      { label: 'Modell angesehen', value: reached((v) => !!v.model_id) },
-      { label: 'Teil angesehen', value: reached((v) => !!v.part_id) },
-      { label: 'Anfrage gesendet', value: reached((v) => v.kind === 'inquiry') },
+    const funnelValues = [
+      visitors.length,
+      reached((v) => v.path.includes('/categories')),
+      reached((v) => !!v.category_id),
+      reached((v) => !!v.model_id),
+      reached((v) => !!v.part_id),
+      reached((v) => v.kind === 'inquiry'),
     ];
+    const funnel = funnelValues.map((value, i) => ({ label: t.funnel[i], value }));
 
     // Besuchstiefe
     const depthBins = [
@@ -345,7 +336,7 @@ export default function AnalyticsPanel({
       { label: '21+', min: 21, max: Infinity },
     ].map((bin) => ({
       label: bin.label,
-      long: `${bin.label} ${bin.label === '1' ? 'Seite' : 'Seiten'}`,
+      long: t.pagesLabel(bin.label),
       value: visitors.filter((vis) => {
         const n = vis.views.filter((v) => v.kind === 'view').length;
         return n >= bin.min && n <= bin.max;
@@ -356,41 +347,39 @@ export default function AnalyticsPanel({
     const dayCounts = visitors.map((vis) => new Set(vis.views.map((v) => ymd(new Date(v.created_at)))).size);
     const returning: [string, number][] = (
       [
-        ['An 1 Tag', dayCounts.filter((n) => n === 1).length],
-        ['An 2 Tagen', dayCounts.filter((n) => n === 2).length],
-        ['An 3+ Tagen', dayCounts.filter((n) => n >= 3).length],
+        [t.returnDays[0], dayCounts.filter((n) => n === 1).length],
+        [t.returnDays[1], dayCounts.filter((n) => n === 2).length],
+        [t.returnDays[2], dayCounts.filter((n) => n >= 3).length],
       ] as [string, number][]
     ).filter(([, n]) => n > 0);
 
-    const partName = (id: string) => names.parts[id] ?? 'Teil (gelöscht)';
+    const partName = (id: string) => names.parts[id] ?? t.partDeleted;
     const topParts = countBy(pageViews.filter((v) => v.part_id), (v) => v.part_id).map(([id, n]) => [partName(id), n] as [string, number]);
     const topModels = countBy(pageViews.filter((v) => v.model_id), (v) => v.model_id).map(
-      ([id, n]) => [names.models[id] ?? 'Modell (gelöscht)', n] as [string, number]
+      ([id, n]) => [names.models[id] ?? t.modelDeleted, n] as [string, number]
     );
     const topCategories = countBy(pageViews.filter((v) => v.category_id), (v) => v.category_id).map(
-      ([id, n]) => [names.categories[id] ?? 'Kategorie (gelöscht)', n] as [string, number]
+      ([id, n]) => [names.categories[id] ?? t.categoryDeleted, n] as [string, number]
     );
     const entryPages = countBy(visitors, (vis) => {
       const first = vis.views.find((v) => v.kind === 'view');
-      return first ? pageLabel(first, names) : null;
+      return first ? pageLabel(first, names, t) : null;
     });
-    // Welche Teile haben Besucher angesehen, die danach angefragt haben? (je Besucher einmal gezählt)
+    // Welche Teile haben Besucher angesehen, die angefragt haben? (je Besucher einmal gezählt)
     const inquiryParts = countBy(
       visitors.filter((vis) => vis.inquiry).flatMap((vis) => [...new Set(vis.views.filter((v) => v.part_id).map((v) => v.part_id as string))]),
       (id) => partName(id)
     );
-
-    const sparkTotal = buckets.map((b) => b.recognized + b.anonymous);
+    const other = (name: string | null, known: string[]) => (name && known.includes(name) ? name : name ? t.other : null);
 
     return {
-      pageViews,
-      inquiries,
       visitors,
       anonymous,
+      countryName,
       now: kpis(views),
       prev: prevViews ? kpis(prevViews) : null,
       spark: {
-        views: sparkTotal,
+        views: buckets.map((b) => b.recognized + b.anonymous),
         visitors: buckets.map((b) => b.visitors.size),
         inquiries: buckets.map((b) => b.inquiries),
         parts: buckets.map((b) => b.parts),
@@ -408,15 +397,15 @@ export default function AnalyticsPanel({
       topCategories,
       entryPages,
       inquiryParts,
-      languages: countBy(pageViews, (v) => (v.locale ? LANG_NAME[v.locale] : null)),
-      devices: countBy(pageViews, (v) => v.device),
-      browsers: countBy(pageViews, (v) => v.browser),
-      systems: countBy(pageViews, (v) => v.os),
+      languages: countBy(pageViews, (v) => (v.locale ? t.langNames[v.locale] ?? v.locale : null)),
+      devices: countBy(pageViews, (v) => (v.device ? t.deviceNames[v.device] ?? v.device : null)),
+      browsers: countBy(pageViews, (v) => other(v.browser, BROWSER_ORDER)),
+      systems: countBy(pageViews, (v) => other(v.os, OS_ORDER)),
       countries: countBy(pageViews, (v) => countryName(v.country)),
       cities: countBy(pageViews, (v) => (v.city ? `${v.city} (${v.country ?? '?'})` : null)),
-      referrers: countBy(pageViews, (v) => v.referrer ?? 'Direkt / unbekannt'),
+      referrers: countBy(pageViews, (v) => v.referrer ?? t.direct),
     };
-  }, [data, loadedAt, days]);
+  }, [data, loadedAt, days, t]);
 
   const toggleExcludeMe = (value: boolean) => {
     setTrackingDisabled(value);
@@ -424,249 +413,253 @@ export default function AnalyticsPanel({
   };
 
   const visitorList = stats ? (onlyInquiries ? stats.visitors.filter((v) => v.inquiry) : stats.visitors) : [];
-  const range = RANGES.find((r) => r.days === days)!;
-  const unitWord = stats?.unit === 'hour' ? 'Stunde' : stats?.unit === 'week' ? 'Woche' : 'Tag';
+  const vsPrev = t.vsPrev[days];
+  const dateTime = (iso: string) =>
+    new Date(iso).toLocaleString(t.locale, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 
   return (
-    <TooltipProvider>
-      <div className="space-y-6 min-w-0">
-        <div className="flex flex-col lg:flex-row justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {RANGES.map((r) => (
-              <Button
-                key={r.days}
-                size="sm"
-                color={days === r.days ? 'primary' : 'default'}
-                variant={days === r.days ? 'solid' : 'flat'}
-                onClick={() => setDays(r.days)}
-              >
-                {r.label}
-              </Button>
-            ))}
-            <span className="text-xs text-gray-500 ml-1 flex items-center gap-1">
-              {loading ? (
-                <>
-                  <Spinner size="sm" /> wird geladen …
-                </>
-              ) : (
-                loadedAt && `Stand: ${loadedAt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} Uhr`
-              )}
-            </span>
-          </div>
-          <Switch size="sm" isSelected={excludeMe} onValueChange={toggleExcludeMe}>
-            <span className="text-sm text-gray-600">Meine Aufrufe in diesem Browser nicht mitzählen</span>
-          </Switch>
-        </div>
-
-        {error && (
-          <Card className="border-l-4 border-danger shadow-md">
-            <CardBody className="p-4">
-              <p className="font-semibold text-danger">{error.message}</p>
-              {error.details && <p className="text-xs text-gray-500 mt-1 font-mono break-all">{error.details}</p>}
-            </CardBody>
-          </Card>
-        )}
-
-        {loading && !data && (
-          <div className="flex justify-center py-16">
-            <Spinner size="lg" />
-          </div>
-        )}
-
-        {stats && data && (
-          <>
-            {/* Kennzahlen */}
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 [&>*]:min-w-0">
-              <Kpi icon={<Eye size={16} />} label="Seitenaufrufe" value={stats.now.pageViews} prev={stats.prev?.pageViews} prevLabel={range.prev} spark={stats.spark.views} />
-              <Kpi icon={<Users size={16} />} label="Besucher" hint="wiedererkennbar (mit Zustimmung)" value={stats.now.visitors} prev={stats.prev?.visitors} prevLabel={range.prev} spark={stats.spark.visitors} />
-              <Kpi icon={<Mail size={16} />} label="Anfragen" value={stats.now.inquiries} prev={stats.prev?.inquiries} prevLabel={range.prev} spark={stats.spark.inquiries} />
-              <Kpi icon={<FileText size={16} />} label="Teile angesehen" hint="Aufrufe von Teile-Seiten" value={stats.now.partViews} prev={stats.prev?.partViews} prevLabel={range.prev} spark={stats.spark.parts} />
-              <Kpi icon={<Layers size={16} />} label="Seiten je Besucher" value={stats.now.depth} prev={stats.prev?.depth} prevLabel={range.prev} digits={1} />
-              <Kpi icon={<Percent size={16} />} label="Anfragequote" hint="Besucher mit Anfrage" value={stats.now.rate} prev={stats.prev?.rate} prevLabel={range.prev} digits={1} suffix=" %" />
-            </div>
-
-            {data.truncated && (
-              <p className="text-sm text-warning-600">Sehr viele Einträge – es werden nur die neuesten 20.000 ausgewertet.</p>
-            )}
-
-            {/* Verlauf */}
-            <ChartCard
-              title={`Seitenaufrufe pro ${unitWord}`}
-              subtitle="Mit Zustimmung (wiedererkennbar) und ohne Zustimmung (anonym). Punkt darunter = an diesem Tag kam eine Anfrage."
-              action={
-                <Button size="sm" variant="light" onClick={() => setShowTable((s) => !s)}>
-                  {showTable ? 'Diagramm' : 'Als Tabelle'}
+    <StatsLangContext.Provider value={t}>
+      <TooltipProvider>
+        <div className="space-y-6 min-w-0">
+          <div className="flex flex-col lg:flex-row justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {RANGE_DAYS.map((d) => (
+                <Button
+                  key={d}
+                  size="sm"
+                  color={days === d ? 'primary' : 'default'}
+                  variant={days === d ? 'solid' : 'flat'}
+                  onClick={() => setDays(d)}
+                >
+                  {t.ranges[d]}
                 </Button>
-              }
-            >
-              {showTable ? (
-                <div className="max-h-80 overflow-y-auto text-sm">
-                  <table className="w-full">
-                    <thead className="text-left text-gray-500 text-xs sticky top-0 bg-white">
-                      <tr>
-                        <th className="py-1 font-medium">Zeitraum</th>
-                        <th className="py-1 font-medium text-right">Wiedererkennbar</th>
-                        <th className="py-1 font-medium text-right">Anonym</th>
-                        <th className="py-1 font-medium text-right">Gesamt</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y tabular-nums">
-                      {[...stats.timeBuckets].reverse().map((b) => (
-                        <tr key={b.key}>
-                          <td className="py-1">{b.long}</td>
-                          <td className="py-1 text-right">{b.values[0]}</td>
-                          <td className="py-1 text-right">{b.values[1]}</td>
-                          <td className="py-1 text-right font-semibold">{b.values[0] + b.values[1]}</td>
+              ))}
+              <span className="text-xs text-gray-500 ml-1 flex items-center gap-1">
+                {loading ? (
+                  <>
+                    <Spinner size="sm" /> {t.loading}
+                  </>
+                ) : (
+                  loadedAt && t.asOf(loadedAt.toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }))
+                )}
+              </span>
+            </div>
+            <Switch size="sm" isSelected={excludeMe} onValueChange={toggleExcludeMe}>
+              <span className="text-sm text-gray-600">{t.excludeMe}</span>
+            </Switch>
+          </div>
+
+          {error && (
+            <Card className="border-l-4 border-danger shadow-md">
+              <CardBody className="p-4">
+                <p className="font-semibold text-danger">{error.message === '__offline__' ? t.noConnection : error.message}</p>
+                {error.details && <p className="text-xs text-gray-500 mt-1 font-mono break-all">{error.details}</p>}
+              </CardBody>
+            </Card>
+          )}
+
+          {loading && !data && (
+            <div className="flex justify-center py-16">
+              <Spinner size="lg" />
+            </div>
+          )}
+
+          {stats && data && (
+            <>
+              {/* Kennzahlen */}
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 [&>*]:min-w-0">
+                <Kpi icon={<Eye size={16} />} label={t.kpiViews} value={stats.now.pageViews} prev={stats.prev?.pageViews} vsPrev={vsPrev} spark={stats.spark.views} />
+                <Kpi icon={<Users size={16} />} label={t.kpiVisitors} hint={t.kpiVisitorsHint} value={stats.now.visitors} prev={stats.prev?.visitors} vsPrev={vsPrev} spark={stats.spark.visitors} />
+                <Kpi icon={<Mail size={16} />} label={t.kpiInquiries} value={stats.now.inquiries} prev={stats.prev?.inquiries} vsPrev={vsPrev} spark={stats.spark.inquiries} />
+                <Kpi icon={<FileText size={16} />} label={t.kpiParts} hint={t.kpiPartsHint} value={stats.now.partViews} prev={stats.prev?.partViews} vsPrev={vsPrev} spark={stats.spark.parts} />
+                <Kpi icon={<Layers size={16} />} label={t.kpiDepth} value={stats.now.depth} prev={stats.prev?.depth} vsPrev={vsPrev} digits={1} />
+                <Kpi icon={<Percent size={16} />} label={t.kpiRate} hint={t.kpiRateHint} value={stats.now.rate} prev={stats.prev?.rate} vsPrev={vsPrev} digits={1} suffix=" %" />
+              </div>
+
+              {data.truncated && <p className="text-sm text-warning-600">{t.truncated}</p>}
+
+              {/* Verlauf */}
+              <ChartCard
+                title={t.perUnit[stats.unit]}
+                subtitle={t.timeSubtitle}
+                action={
+                  <Button size="sm" variant="light" onClick={() => setShowTable((s) => !s)}>
+                    {showTable ? t.asChart : t.asTable}
+                  </Button>
+                }
+              >
+                {showTable ? (
+                  <div className="max-h-80 overflow-y-auto text-sm">
+                    <table className="w-full">
+                      <thead className="text-left text-gray-500 text-xs sticky top-0 bg-white">
+                        <tr>
+                          <th className="py-1 font-medium">{t.period}</th>
+                          <th className="py-1 font-medium text-right">{t.recognized}</th>
+                          <th className="py-1 font-medium text-right">{t.anonymous}</th>
+                          <th className="py-1 font-medium text-right">{t.total}</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <StackedTimeBars
-                  buckets={stats.timeBuckets}
-                  series={[
-                    { label: 'Wiedererkennbar', color: SERIES[0] },
-                    { label: 'Anonym', color: SERIES[1] },
-                  ]}
-                  markerLabel="Anfrage"
-                />
-              )}
-            </ChartCard>
-
-            {/* Wann wird die Seite besucht? */}
-            <ChartCard title="Wann wird die Seite besucht?" subtitle="Seitenaufrufe nach Wochentag und Uhrzeit – je dunkler, desto mehr.">
-              <WeekHourHeatmap grid={stats.grid} />
-            </ChartCard>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 [&>*]:min-w-0">
-              <ChartCard title="Aufrufe nach Uhrzeit" subtitle="Summe über den ganzen Zeitraum">
-                <Columns rows={stats.byHour} />
-              </ChartCard>
-              <ChartCard title="Aufrufe nach Wochentag">
-                <Columns rows={stats.byWeekday} />
-              </ChartCard>
-            </div>
-
-            {/* Verhalten */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 [&>*]:min-w-0">
-              <ChartCard title="Weg durch den Katalog" subtitle="Wie viele Besucher kamen wie weit? (nur wiedererkennbare)">
-                <Funnel steps={stats.funnel} />
-              </ChartCard>
-              <ChartCard title="Besuchstiefe" subtitle="Wie viele Seiten hat ein Besucher angesehen?">
-                <Columns rows={stats.depthBins} unit="Besucher" height={160} />
-              </ChartCard>
-              <ChartCard title="Wiederkehrende Besucher" subtitle="An wie vielen verschiedenen Tagen kam ein Besucher?">
-                <ShareBar rows={stats.returning} colors={RETURN_COLORS} unit="Besucher" />
-              </ChartCard>
-            </div>
-
-            {/* Anteile */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 [&>*]:min-w-0">
-              <ChartCard title="Sprache der Seite">
-                <ShareBar rows={stats.languages} colors={LANG_COLORS} />
-              </ChartCard>
-              <ChartCard title="Geräte">
-                <ShareBar rows={stats.devices} colors={DEVICE_COLORS} />
-              </ChartCard>
-              <ChartCard title="Browser">
-                <ShareBar rows={stats.browsers} colors={BROWSER_COLORS} />
-              </ChartCard>
-              <ChartCard title="Betriebssystem">
-                <ShareBar rows={stats.systems} colors={OS_COLORS} />
-              </ChartCard>
-            </div>
-
-            {/* Ranglisten */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 [&>*]:min-w-0">
-              <ChartCard title="Meistgesehene Teile">
-                <BarList rows={stats.topParts} limit={15} />
-              </ChartCard>
-              <ChartCard title="Teile, die Anfragende angesehen haben" subtitle="Je Besucher mit Anfrage einmal gezählt – zeigt, wofür sich Kunden interessieren">
-                <BarList rows={stats.inquiryParts} unit="Anfragende" />
-              </ChartCard>
-              <ChartCard title="Meistgesehene Modelle">
-                <BarList rows={stats.topModels} />
-              </ChartCard>
-              <ChartCard title="Meistgesehene Kategorien">
-                <BarList rows={stats.topCategories} />
-              </ChartCard>
-              <ChartCard title="Einstiegsseiten" subtitle="Auf welcher Seite kamen Besucher zuerst an?">
-                <BarList rows={stats.entryPages} unit="Besucher" />
-              </ChartCard>
-              <ChartCard title="Herkunft" subtitle="Woher kamen die Besucher (z. B. Google)?">
-                <BarList rows={stats.referrers} />
-              </ChartCard>
-              <ChartCard title="Länder">
-                <BarList rows={stats.countries} />
-              </ChartCard>
-              <ChartCard title="Städte">
-                <BarList rows={stats.cities} />
-              </ChartCard>
-            </div>
-
-            <Card className="shadow-md">
-              <CardBody className="p-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                  <div>
-                    <h3 className="text-lg font-bold text-secondary">Wer hat was wann angesehen?</h3>
-                    <p className="text-sm text-gray-500">
-                      Besucher, die dem Cookie-Banner zugestimmt haben – mit allen Seiten in zeitlicher Reihenfolge.
-                      Die Besucher-ID steht auch in der Anfrage-E-Mail.
-                    </p>
+                      </thead>
+                      <tbody className="divide-y tabular-nums">
+                        {[...stats.timeBuckets].reverse().map((b) => (
+                          <tr key={b.key}>
+                            <td className="py-1">{b.long}</td>
+                            <td className="py-1 text-right">{b.values[0]}</td>
+                            <td className="py-1 text-right">{b.values[1]}</td>
+                            <td className="py-1 text-right font-semibold">{b.values[0] + b.values[1]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                  <Switch size="sm" isSelected={onlyInquiries} onValueChange={setOnlyInquiries}>
-                    <span className="text-sm">Nur mit Anfrage</span>
-                  </Switch>
-                </div>
-                {visitorList.length === 0 && <p className="text-gray-500 text-sm">Keine Besucher in diesem Zeitraum.</p>}
-                <div className="space-y-3">
-                  {visitorList.slice(0, shownVisitors).map((v) => (
-                    <VisitorCard key={v.id} visitor={v} names={data.names} />
-                  ))}
-                </div>
-                {visitorList.length > shownVisitors && (
-                  <Button className="mt-4" variant="flat" size="sm" onClick={() => setShownVisitors((n) => n + 30)}>
-                    Weitere Besucher anzeigen ({visitorList.length - shownVisitors})
-                  </Button>
+                ) : (
+                  <StackedTimeBars
+                    buckets={stats.timeBuckets}
+                    series={[
+                      { label: t.recognized, color: SERIES[0] },
+                      { label: t.anonymous, color: SERIES[1] },
+                    ]}
+                    markerLabel={t.inquiry}
+                  />
                 )}
-              </CardBody>
-            </Card>
+              </ChartCard>
 
-            <Card className="shadow-md">
-              <CardBody className="p-5">
-                <h3 className="text-lg font-bold text-secondary">Anonyme Aufrufe</h3>
-                <p className="text-sm text-gray-500 mb-4">
-                  Besucher ohne Zustimmung – einzelne Aufrufe, nicht einer Person zuordenbar.
-                </p>
-                {stats.anonymous.length === 0 && <p className="text-gray-500 text-sm">Keine anonymen Aufrufe.</p>}
-                <div className="divide-y text-sm">
-                  {stats.anonymous.slice(0, shownAnon).map((v) => (
-                    <div key={v.id} className="py-2 grid grid-cols-[90px_1fr] sm:grid-cols-[110px_1fr_220px] gap-x-3 gap-y-1">
-                      <span className="text-gray-500 tabular-nums">{dateTime(v.created_at)}</span>
-                      <span className="font-medium text-secondary min-w-0 truncate">
-                        {v.locale && <span className="mr-1">{FLAG[v.locale]}</span>}
-                        {pageLabel(v, data.names)}
-                      </span>
-                      <span className="col-start-2 sm:col-start-auto text-gray-500 flex items-center gap-1 min-w-0">
-                        <DeviceIcon device={v.device} />
-                        <span className="truncate">{place(v)}</span>
-                      </span>
+              {/* Wann wird die Seite besucht? */}
+              <ChartCard title={t.whenTitle} subtitle={t.whenSubtitle}>
+                <WeekHourHeatmap grid={stats.grid} />
+              </ChartCard>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 [&>*]:min-w-0">
+                <ChartCard title={t.byHour} subtitle={t.byHourSub}>
+                  <Columns rows={stats.byHour} />
+                </ChartCard>
+                <ChartCard title={t.byWeekday}>
+                  <Columns rows={stats.byWeekday} />
+                </ChartCard>
+              </div>
+
+              {/* Verhalten */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 [&>*]:min-w-0">
+                <ChartCard title={t.funnelTitle} subtitle={t.funnelSub}>
+                  <Funnel steps={stats.funnel} />
+                </ChartCard>
+                <ChartCard title={t.depthTitle} subtitle={t.depthSub}>
+                  <Columns rows={stats.depthBins} unit={t.uVisitors} height={160} />
+                </ChartCard>
+                <ChartCard title={t.returnTitle} subtitle={t.returnSub}>
+                  <ShareBar rows={stats.returning} colors={colorMap(t.returnDays)} unit={t.uVisitors} />
+                </ChartCard>
+              </div>
+
+              {/* Anteile */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 [&>*]:min-w-0">
+                <ChartCard title={t.language}>
+                  <ShareBar rows={stats.languages} colors={colorMap([t.langNames.de, t.langNames.en, t.langNames.pl])} />
+                </ChartCard>
+                <ChartCard title={t.devices}>
+                  <ShareBar
+                    rows={stats.devices}
+                    colors={colorMap([t.deviceNames.Computer, t.deviceNames.Handy, t.deviceNames.Tablet])}
+                  />
+                </ChartCard>
+                <ChartCard title={t.browsers}>
+                  <ShareBar rows={stats.browsers} colors={colorMap(BROWSER_ORDER)} />
+                </ChartCard>
+                <ChartCard title={t.systems}>
+                  <ShareBar rows={stats.systems} colors={colorMap(OS_ORDER)} />
+                </ChartCard>
+              </div>
+
+              {/* Ranglisten */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 [&>*]:min-w-0">
+                <ChartCard title={t.topParts}>
+                  <BarList rows={stats.topParts} limit={15} />
+                </ChartCard>
+                <ChartCard title={t.inquiryParts} subtitle={t.inquiryPartsSub}>
+                  <BarList rows={stats.inquiryParts} unit={t.uInquirers} />
+                </ChartCard>
+                <ChartCard title={t.topModels}>
+                  <BarList rows={stats.topModels} />
+                </ChartCard>
+                <ChartCard title={t.topCategories}>
+                  <BarList rows={stats.topCategories} />
+                </ChartCard>
+                <ChartCard title={t.entryPages} subtitle={t.entryPagesSub}>
+                  <BarList rows={stats.entryPages} unit={t.uVisitors} />
+                </ChartCard>
+                <ChartCard title={t.referrers} subtitle={t.referrersSub}>
+                  <BarList rows={stats.referrers} />
+                </ChartCard>
+                <ChartCard title={t.countries}>
+                  <BarList rows={stats.countries} />
+                </ChartCard>
+                <ChartCard title={t.cities}>
+                  <BarList rows={stats.cities} />
+                </ChartCard>
+              </div>
+
+              <Card className="shadow-md">
+                <CardBody className="p-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                      <h3 className="text-lg font-bold text-secondary">{t.whoTitle}</h3>
+                      <p className="text-sm text-gray-500">{t.whoSub}</p>
                     </div>
-                  ))}
-                </div>
-                {stats.anonymous.length > shownAnon && (
-                  <Button className="mt-4" variant="flat" size="sm" onClick={() => setShownAnon((n) => n + 50)}>
-                    Weitere anzeigen ({stats.anonymous.length - shownAnon})
-                  </Button>
-                )}
-              </CardBody>
-            </Card>
-          </>
-        )}
-      </div>
-    </TooltipProvider>
+                    <Switch size="sm" isSelected={onlyInquiries} onValueChange={setOnlyInquiries}>
+                      <span className="text-sm">{t.onlyInquiries}</span>
+                    </Switch>
+                  </div>
+                  {visitorList.length === 0 && <p className="text-gray-500 text-sm">{t.noVisitors}</p>}
+                  <div className="space-y-3">
+                    {visitorList.slice(0, shownVisitors).map((v) => (
+                      <VisitorCard key={v.id} visitor={v} names={data.names} countryName={stats.countryName} />
+                    ))}
+                  </div>
+                  {visitorList.length > shownVisitors && (
+                    <Button className="mt-4" variant="flat" size="sm" onClick={() => setShownVisitors((n) => n + 30)}>
+                      {t.moreVisitors(visitorList.length - shownVisitors)}
+                    </Button>
+                  )}
+                </CardBody>
+              </Card>
+
+              <Card className="shadow-md">
+                <CardBody className="p-5">
+                  <h3 className="text-lg font-bold text-secondary">{t.anonTitle}</h3>
+                  <p className="text-sm text-gray-500 mb-4">{t.anonSub}</p>
+                  {stats.anonymous.length === 0 && <p className="text-gray-500 text-sm">{t.noAnon}</p>}
+                  <div className="divide-y text-sm">
+                    {stats.anonymous.slice(0, shownAnon).map((v) => (
+                      <div key={v.id} className="py-2 grid grid-cols-[90px_1fr] sm:grid-cols-[110px_1fr_220px] gap-x-3 gap-y-1">
+                        <span className="text-gray-500 tabular-nums">{dateTime(v.created_at)}</span>
+                        <span className="font-medium text-secondary min-w-0 truncate">
+                          {v.locale && <span className="mr-1">{FLAG[v.locale]}</span>}
+                          {pageLabel(v, data.names, t)}
+                        </span>
+                        <span className="col-start-2 sm:col-start-auto text-gray-500 flex items-center gap-1 min-w-0">
+                          <DeviceIcon device={v.device} />
+                          <span className="truncate">{place(v, stats.countryName, t)}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {stats.anonymous.length > shownAnon && (
+                    <Button className="mt-4" variant="flat" size="sm" onClick={() => setShownAnon((n) => n + 50)}>
+                      {t.more(stats.anonymous.length - shownAnon)}
+                    </Button>
+                  )}
+                </CardBody>
+              </Card>
+            </>
+          )}
+        </div>
+      </TooltipProvider>
+    </StatsLangContext.Provider>
   );
+}
+
+function place(v: PageView, countryName: (c: string | null) => string, t: StatsStrings): string {
+  const parts = [v.city, v.country ? countryName(v.country) : null].filter(Boolean);
+  return parts.length ? parts.join(', ') : t.unknown;
 }
 
 function Kpi({
@@ -675,7 +668,7 @@ function Kpi({
   value,
   hint,
   prev,
-  prevLabel,
+  vsPrev,
   spark,
   digits = 0,
   suffix = '',
@@ -685,27 +678,28 @@ function Kpi({
   value: number;
   hint?: string;
   prev?: number;
-  prevLabel?: string;
+  vsPrev?: string;
   spark?: number[];
   digits?: number;
   suffix?: string;
 }) {
-  const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + suffix;
+  const t = useStatsT();
+  const fmt = (n: number) => n.toLocaleString(t.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }) + suffix;
   let delta: React.ReactNode = null;
-  if (prev !== undefined && prevLabel) {
-    if (prev === 0 && value === 0) delta = <span className="text-gray-400">gleich wie {prevLabel}</span>;
-    else if (prev === 0) delta = <span className="text-gray-500">vorher 0</span>;
+  if (prev !== undefined && vsPrev) {
+    if (prev === 0 && value === 0) delta = <span className="text-gray-400">{t.unchanged}</span>;
+    else if (prev === 0) delta = <span className="text-gray-500">{t.prevZero}</span>;
     else {
       const pct = Math.round(((value - prev) / prev) * 100);
       const up = pct >= 0;
       delta = (
-        <span className="flex flex-wrap items-center gap-x-1.5" title={`Vorher: ${fmt(prev)}`}>
+        <span className="flex flex-wrap items-center gap-x-1.5" title={`${t.before}: ${fmt(prev)}`}>
           <span className={`flex items-center whitespace-nowrap font-semibold ${pct === 0 ? 'text-gray-500' : up ? 'text-success-600' : 'text-danger-600'}`}>
             {pct !== 0 && (up ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />)}
             {up && pct > 0 ? '+' : ''}
             {pct} %
           </span>
-          <span className="text-gray-400 whitespace-nowrap">ggü. {prevLabel}</span>
+          <span className="text-gray-400 whitespace-nowrap">{vsPrev}</span>
         </span>
       );
     }
@@ -726,10 +720,23 @@ function Kpi({
   );
 }
 
-function VisitorCard({ visitor, names }: { visitor: Visitor; names: CatalogNames }) {
+function VisitorCard({
+  visitor,
+  names,
+  countryName,
+}: {
+  visitor: Visitor;
+  names: CatalogNames;
+  countryName: (c: string | null) => string;
+}) {
+  const t = useStatsT();
   const first = visitor.views[0];
   const latest = visitor.views[visitor.views.length - 1];
   const pages = visitor.views.filter((v) => v.kind === 'view').length;
+  const day = (iso: string) => new Date(iso).toLocaleDateString(t.locale, { weekday: 'short', day: '2-digit', month: '2-digit' });
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit' });
+  const dateTime = (iso: string) =>
+    new Date(iso).toLocaleString(t.locale, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
   // Aufrufe nach Kalendertag gruppieren
   const groups: { date: string; views: PageView[] }[] = [];
   for (const v of visitor.views) {
@@ -737,29 +744,28 @@ function VisitorCard({ visitor, names }: { visitor: Visitor; names: CatalogNames
     if (groups[groups.length - 1]?.date !== d) groups.push({ date: d, views: [] });
     groups[groups.length - 1].views.push(v);
   }
+  const device = latest.device ? t.deviceNames[latest.device] ?? latest.device : null;
   return (
     <details className="border rounded-lg bg-white group">
       <summary className="cursor-pointer list-none p-3 flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="font-mono font-bold text-secondary">{shortVisitorId(visitor.id)}</span>
         {visitor.inquiry && (
           <Chip size="sm" color="success" variant="flat" startContent={<Mail size={12} />}>
-            Anfrage gesendet
+            {t.inquirySent}
           </Chip>
         )}
         <span className="text-sm text-gray-600 flex items-center gap-1">
           <MapPin size={14} />
-          {place(latest)}
+          {place(latest, countryName, t)}
         </span>
         <span className="text-sm text-gray-600 flex items-center gap-1">
           <DeviceIcon device={latest.device} />
-          {[latest.device, latest.browser, latest.os].filter(Boolean).join(' · ')}
+          {[device, latest.browser, latest.os].filter(Boolean).join(' · ')}
         </span>
-        <span className="text-sm text-gray-600">
-          {pages} {pages === 1 ? 'Seite' : 'Seiten'} · zuletzt {dateTime(visitor.last)}
-        </span>
-        {first.referrer && <span className="text-sm text-gray-500">kam über {first.referrer}</span>}
-        <span className="ml-auto text-xs text-primary group-open:hidden">Verlauf anzeigen ▾</span>
-        <span className="ml-auto text-xs text-primary hidden group-open:inline">Verlauf ausblenden ▴</span>
+        <span className="text-sm text-gray-600">{t.pagesLast(pages, dateTime(visitor.last))}</span>
+        {first.referrer && <span className="text-sm text-gray-500">{t.cameVia(first.referrer)}</span>}
+        <span className="ml-auto text-xs text-primary group-open:hidden">{t.showHistory}</span>
+        <span className="ml-auto text-xs text-primary hidden group-open:inline">{t.hideHistory}</span>
       </summary>
       <div className="px-3 pb-3 space-y-3">
         {groups.map((g) => (
@@ -770,11 +776,11 @@ function VisitorCard({ visitor, names }: { visitor: Visitor; names: CatalogNames
                 <li key={v.id} className="pl-3 text-sm flex gap-3">
                   <span className="text-gray-500 tabular-nums w-11 shrink-0">{time(v.created_at)}</span>
                   {v.kind === 'inquiry' ? (
-                    <span className="font-semibold text-success-700">✉ Anfrage über das Kontaktformular gesendet</span>
+                    <span className="font-semibold text-success-700">{t.inquiryViaForm}</span>
                   ) : (
                     <span className={v.part_id ? 'font-semibold text-secondary' : 'text-gray-700'}>
                       {v.locale && <span className="mr-1">{FLAG[v.locale]}</span>}
-                      {pageLabel(v, names)}
+                      {pageLabel(v, names, t)}
                     </span>
                   )}
                 </li>

@@ -40,7 +40,8 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import PartImage from '@/components/PartImage';
-import AnalyticsPanel from '@/components/admin/AnalyticsPanel';
+import AnalyticsPanel, { StatsLangSwitch } from '@/components/admin/AnalyticsPanel';
+import { STATS_LANG_KEY, STATS_STRINGS, type StatsLang } from '@/components/admin/stats-i18n';
 import { prepareImage, UnsupportedImageError, MIN_RECOMMENDED_EDGE } from '@/lib/prepare-image';
 import { Category, Model, Part } from '@/lib/types';
 
@@ -69,6 +70,18 @@ export default function AdminPage() {
   const [section, setSection] = useState<'catalog' | 'stats'>('catalog');
   const [statsRefresh, setStatsRefresh] = useState(0);
   const [statsLoading, setStatsLoading] = useState(false);
+  // Sprache der Statistik (Deutsch/Polnisch) – wird im Browser gemerkt
+  const [statsLang, setStatsLang] = useState<StatsLang>('de');
+  useEffect(() => {
+    const saved = localStorage.getItem(STATS_LANG_KEY);
+    if (saved === 'de' || saved === 'pl') setStatsLang(saved);
+  }, []);
+  const changeStatsLang = (l: StatsLang) => {
+    setStatsLang(l);
+    localStorage.setItem(STATS_LANG_KEY, l);
+  };
+  // Im Statistik-Bereich folgen Titel und Knöpfe oben der gewählten Sprache
+  const st = STATS_STRINGS[section === 'stats' ? statsLang : 'de'];
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -697,7 +710,7 @@ export default function AdminPage() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h1 className="text-2xl font-bold text-secondary flex items-center gap-2">
-                {section === 'stats' ? 'Besucherstatistik' : 'Katalog-Verwaltung'}
+                {section === 'stats' ? st.title : 'Katalog-Verwaltung'}
                 {section === 'catalog' && (
                   <Chip size="sm" color="primary" variant="flat" startContent={<Globe size={12} />}>
                     DE / EN / PL
@@ -727,7 +740,7 @@ export default function AdminPage() {
                   startContent={<LayoutGrid size={16} />}
                   onClick={() => setSection('catalog')}
                 >
-                  Katalog
+                  {st.catalog}
                 </Button>
                 <Button
                   size="sm"
@@ -738,9 +751,10 @@ export default function AdminPage() {
                   startContent={<BarChart3 size={16} />}
                   onClick={() => setSection('stats')}
                 >
-                  Statistik
+                  {st.stats}
                 </Button>
               </div>
+              {section === 'stats' && <StatsLangSwitch lang={statsLang} onChange={changeStatsLang} />}
               <Button
                 variant="flat"
                 size="sm"
@@ -748,7 +762,7 @@ export default function AdminPage() {
                 onClick={section === 'stats' ? () => setStatsRefresh((n) => n + 1) : loadCatalog}
                 isDisabled={section === 'stats' && statsLoading}
               >
-                Aktualisieren
+                {st.refresh}
               </Button>
               <Button
                 color="danger"
@@ -757,7 +771,7 @@ export default function AdminPage() {
                 startContent={<LogOut size={16} />}
                 onClick={handleLogout}
               >
-                Abmelden
+                {st.logout}
               </Button>
             </div>
           </div>
@@ -766,7 +780,7 @@ export default function AdminPage() {
 
       {section === 'stats' ? (
         <main className="container mx-auto px-4 py-8">
-          <AnalyticsPanel password={password} refreshKey={statsRefresh} onLoadingChange={setStatsLoading} />
+          <AnalyticsPanel password={password} refreshKey={statsRefresh} onLoadingChange={setStatsLoading} lang={statsLang} />
         </main>
       ) : (
       <main className="container mx-auto px-4 py-8">

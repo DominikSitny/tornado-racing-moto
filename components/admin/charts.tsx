@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState } from 'react';
 import { Card, CardBody } from '@nextui-org/react';
+import { useStatsT } from './stats-i18n';
 
 /**
  * Kleine Diagramm-Bausteine für die Besucherstatistik – ohne Zusatzbibliothek.
@@ -13,7 +14,11 @@ export const OTHER = '#a3a3a3';
 /** Blau von hell nach dunkel – für die Heatmap */
 const RAMP = ['#e3eefb', '#bcd5f5', '#8ab6ec', '#5594e1', '#2a72cf', '#1755a8', '#0d3d7d'];
 
-const nf = (n: number) => n.toLocaleString('de-DE');
+/** Zahlen im Format der gewählten Sprache */
+function useNf() {
+  const t = useStatsT();
+  return (n: number) => n.toLocaleString(t.locale);
+}
 
 /* ---------------- Tooltip ---------------- */
 
@@ -94,7 +99,8 @@ export function Legend({ items }: { items: { label: string; color: string }[] })
 }
 
 function Empty() {
-  return <p className="text-gray-500 text-sm">Noch keine Daten in diesem Zeitraum.</p>;
+  const t = useStatsT();
+  return <p className="text-gray-500 text-sm">{t.noData}</p>;
 }
 
 /** "Schöne" Obergrenze für eine Achse (1, 2, 5, 10, 20 …) */
@@ -128,6 +134,8 @@ export function StackedTimeBars({
   height?: number;
 }) {
   const tip = useTip();
+  const t = useStatsT();
+  const nf = useNf();
   const totals = buckets.map((b) => b.values.reduce((a, c) => a + c, 0));
   const max = niceMax(Math.max(...totals, 0));
   const ticks = [max, max / 2, 0];
@@ -168,7 +176,7 @@ export function StackedTimeBars({
                           {s.label}: <b className="tabular-nums">{nf(b.values[i])}</b>
                         </p>
                       ))}
-                      {series.length > 1 && <p className="text-gray-500">Gesamt: {nf(totals[bi])}</p>}
+                      {series.length > 1 && <p className="text-gray-500">{t.total}: {nf(totals[bi])}</p>}
                       {b.extra}
                     </div>
                   )}
@@ -231,7 +239,7 @@ export function Sparkline({ values, color = SERIES[0] }: { values: number[]; col
 export function BarList({
   rows,
   color = SERIES[0],
-  unit = 'Aufrufe',
+  unit,
   limit = 10,
   total,
 }: {
@@ -242,6 +250,8 @@ export function BarList({
   total?: number;
 }) {
   const tip = useTip();
+  const t = useStatsT();
+  const nf = useNf();
   const [expanded, setExpanded] = useState(false);
   if (rows.length === 0) return <Empty />;
   const max = rows[0][1] || 1;
@@ -258,7 +268,7 @@ export function BarList({
               <span>
                 <b>{label}</b>
                 <br />
-                {nf(n)} {unit} · {sum ? Math.round((n / sum) * 100) : 0} %
+                {unit ?? t.uViews}: {nf(n)} · {sum ? Math.round((n / sum) * 100) : 0} %
               </span>
             )}
           >
@@ -279,7 +289,7 @@ export function BarList({
       </ul>
       {rows.length > limit && (
         <button type="button" className="text-xs text-primary mt-3 hover:underline" onClick={() => setExpanded((e) => !e)}>
-          {expanded ? 'Weniger anzeigen' : `Alle ${rows.length} anzeigen`}
+          {expanded ? t.showLess : t.showAll(rows.length)}
         </button>
       )}
     </div>
@@ -293,7 +303,7 @@ export function ShareBar({
   rows,
   colors,
   max = 6,
-  unit = 'Aufrufe',
+  unit,
 }: {
   rows: [string, number][];
   colors?: Record<string, string>;
@@ -301,14 +311,16 @@ export function ShareBar({
   unit?: string;
 }) {
   const tip = useTip();
+  const t = useStatsT();
+  const nf = useNf();
   if (rows.length === 0) return <Empty />;
   let items = rows;
   if (rows.length > max) {
     const rest = rows.slice(max - 1).reduce((a, [, n]) => a + n, 0);
-    items = [...rows.slice(0, max - 1), ['Andere', rest]];
+    items = [...rows.slice(0, max - 1), [t.other, rest]];
   }
   const sum = items.reduce((a, [, n]) => a + n, 0) || 1;
-  const colorOf = (label: string, i: number) => (label === 'Andere' ? OTHER : colors?.[label] ?? SERIES[i % SERIES.length]);
+  const colorOf = (label: string, i: number) => (label === t.other ? OTHER : colors?.[label] ?? SERIES[i % SERIES.length]);
   return (
     <div>
       <div className="flex h-5 gap-[2px] rounded overflow-hidden">
@@ -319,7 +331,9 @@ export function ShareBar({
             style={{ flexGrow: n, flexBasis: 0, background: colorOf(label, i), minWidth: 3 }}
             {...tip(
               <span>
-                <b>{label}</b>: {nf(n)} {unit} ({Math.round((n / sum) * 100)} %)
+                <b>{label}</b>
+                <br />
+                {unit ?? t.uViews}: {nf(n)} ({Math.round((n / sum) * 100)} %)
               </span>
             )}
           />
@@ -340,10 +354,11 @@ export function ShareBar({
 
 /* ---------------- Heatmap Wochentag × Uhrzeit ---------------- */
 
-const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-
 export function WeekHourHeatmap({ grid }: { grid: number[][] /* [7][24], Mo zuerst */ }) {
   const tip = useTip();
+  const t = useStatsT();
+  const nf = useNf();
+  const WEEKDAYS = t.weekdays;
   const max = Math.max(...grid.flat(), 0);
   if (max === 0) return <Empty />;
   const colorFor = (v: number) => (v === 0 ? '#f3f4f6' : RAMP[Math.min(RAMP.length - 1, Math.floor((v / max) * (RAMP.length - 1e-9)))]);
@@ -363,10 +378,10 @@ export function WeekHourHeatmap({ grid }: { grid: number[][] /* [7][24], Mo zuer
                   {...tip(
                     <span>
                       <b>
-                        {WEEKDAYS[d]}, {h}–{h + 1} Uhr
+                        {WEEKDAYS[d]}, {t.hourRange(h)}
                       </b>
                       <br />
-                      {nf(v)} Aufrufe
+                      {t.uViews}: {nf(v)}
                     </span>
                   )}
                 />
@@ -383,13 +398,13 @@ export function WeekHourHeatmap({ grid }: { grid: number[][] /* [7][24], Mo zuer
           <span />
         </div>
         <div className="flex items-center gap-2 mt-3 text-[11px] text-gray-500">
-          wenig
+          {t.heatLow}
           <div className="flex gap-[2px]">
             {RAMP.map((c) => (
               <span key={c} className="w-4 h-2.5 rounded-sm" style={{ background: c }} />
             ))}
           </div>
-          viel · Zahlen rechts = Summe je Wochentag · Uhrzeit in deutscher Zeit
+          {t.heatHigh}
         </div>
       </div>
     </div>
@@ -401,7 +416,7 @@ export function WeekHourHeatmap({ grid }: { grid: number[][] /* [7][24], Mo zuer
 export function Columns({
   rows,
   color = SERIES[0],
-  unit = 'Aufrufe',
+  unit,
   height = 120,
 }: {
   rows: { label: string; value: number; long?: string }[];
@@ -410,6 +425,8 @@ export function Columns({
   height?: number;
 }) {
   const tip = useTip();
+  const t = useStatsT();
+  const nf = useNf();
   const max = Math.max(...rows.map((r) => r.value), 0);
   if (max === 0) return <Empty />;
   return (
@@ -423,7 +440,7 @@ export function Columns({
               <span>
                 <b>{r.long ?? r.label}</b>
                 <br />
-                {nf(r.value)} {unit}
+                {unit ?? t.uViews}: {nf(r.value)}
               </span>
             )}
           >
@@ -447,8 +464,10 @@ export function Columns({
 
 /* ---------------- Trichter ---------------- */
 
-export function Funnel({ steps, unit = 'Besucher' }: { steps: { label: string; value: number; hint?: string }[]; unit?: string }) {
+export function Funnel({ steps, unit }: { steps: { label: string; value: number; hint?: string }[]; unit?: string }) {
   const tip = useTip();
+  const t = useStatsT();
+  const nf = useNf();
   const first = steps[0]?.value ?? 0;
   if (!first) return <Empty />;
   return (
@@ -464,11 +483,11 @@ export function Funnel({ steps, unit = 'Besucher' }: { steps: { label: string; v
               <span>
                 <b>{s.label}</b>
                 <br />
-                {nf(s.value)} {unit} · {Math.round(pct)} % von „{steps[0].label}“
+                {unit ?? t.uVisitors}: {nf(s.value)} · {t.ofFirst(Math.round(pct), steps[0].label)}
                 {prev ? (
                   <>
                     <br />
-                    {Math.round((s.value / prev) * 100)} % vom vorherigen Schritt
+                    {t.ofPrev(Math.round((s.value / prev) * 100))}
                   </>
                 ) : null}
                 {s.hint && (
