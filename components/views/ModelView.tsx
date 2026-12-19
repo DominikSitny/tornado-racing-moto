@@ -6,6 +6,9 @@ import PartCard from '@/components/PartCard';
 import PageHeader from '@/components/PageHeader';
 import { Category, Model } from '@/lib/types';
 import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { ArrowRight, Box } from 'lucide-react';
+import { FINDER_CATEGORY, FINDER_MODEL } from '@/lib/part-finder-3d';
 
 export default function ModelView({ category, model }: { category: Category; model: Model }) {
   const categoryId = category.id;
@@ -32,6 +35,22 @@ export default function ModelView({ category, model }: { category: Category; mod
 
         <section className="py-12 md:py-16 pb-20">
           <div className="container">
+            {category.id === FINDER_CATEGORY && model.id === FINDER_MODEL && (
+              <Link
+                href={`/${locale}/teilefinder`}
+                className="group mb-10 flex flex-col md:flex-row md:items-center gap-4 md:gap-8 bg-secondary text-white px-6 py-6 md:px-8 hover:bg-secondary/95 transition-colors"
+              >
+                <Box size={40} className="text-primary shrink-0" />
+                <div className="flex-1">
+                  <p className="text-xs font-bold uppercase tracking-widest text-primary">{t('finderEyebrow')}</p>
+                  <p className="font-display font-bold uppercase text-2xl md:text-3xl tracking-tight leading-tight">{t('finderTitle')}</p>
+                  <p className="text-white/75 mt-1">{t('finderLead')}</p>
+                </div>
+                <span className="inline-flex items-center gap-2 font-bold uppercase tracking-wide bg-primary px-5 py-3 self-start md:self-auto group-hover:gap-3 transition-all">
+                  {t('finderCta')} <ArrowRight size={18} />
+                </span>
+              </Link>
+            )}
             <div className="flex items-baseline justify-between gap-4 mb-6">
               <h2 className="font-display font-bold uppercase text-3xl tracking-tight">{t('availableParts')}</h2>
               <span className="text-sm text-secondary/55">

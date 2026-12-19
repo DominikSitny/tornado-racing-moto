@@ -1,0 +1,370 @@
+{
+  "motor": "GM 500",
+  "shop_basis_url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/",
+  "produkte_je_teil": {
+    "einlassventile": [
+      {
+        "name": "Einlassventile, Stahl nitriert",
+        "slug": "4-5-einlassventile-stahl-nitriert",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-5-einlassventile-stahl-nitriert"
+      },
+      {
+        "name": "Titan-Einlassventil 35 × 6 mm",
+        "slug": "4-7-titan-einlassventil-35-6-mm",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-7-titan-einlassventil-35-6-mm"
+      }
+    ],
+    "auslassventile": [
+      {
+        "name": "Auslassventile, Stahl nitriert",
+        "slug": "4-6-auslassventile-stahl-nitriert",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-6-auslassventile-stahl-nitriert"
+      },
+      {
+        "name": "Titan-Auslassventil 30 × 6 mm",
+        "slug": "4-8-titan-auslassventil-30-6-mm",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-8-titan-auslassventil-30-6-mm"
+      }
+    ],
+    "ventilfedern": [
+      {
+        "name": "Ventilfedern Kaufmann",
+        "slug": "4-2-ventilfedern-kaufmann",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-2-ventilfedern-kaufmann"
+      },
+      {
+        "name": "Ventilfedern HQS2 / HQS2 plus",
+        "slug": "4-3-ventilfedern-hqs2-hqs2-plus",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-3-ventilfedern-hqs2-hqs2-plus"
+      },
+      {
+        "name": "Ventilfedern HQS1",
+        "slug": "4-4-ventilfedern-hqs1",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-4-ventilfedern-hqs1"
+      }
+    ],
+    "federteller": [
+      {
+        "name": "Federteller 5 mm für HQS1 / HQS2",
+        "slug": "4-14-federteller-5-mm-fuer-hqs1-hqs2",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-14-federteller-5-mm-fuer-hqs1-hqs2"
+      },
+      {
+        "name": "Federteller 6 mm",
+        "slug": "4-15-federteller-6-mm",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-15-federteller-6-mm"
+      },
+      {
+        "name": "Titan-Federteller",
+        "slug": "4-16-titan-federteller",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-16-titan-federteller"
+      }
+    ],
+    "ventilkeile": [
+      {
+        "name": "Ventilkeile 5 / 6 mm",
+        "slug": "4-13-ventilkeile-5-6-mm",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-13-ventilkeile-5-6-mm"
+      }
+    ],
+    "federunterlegscheiben": [
+      {
+        "name": "Federunterlegscheiben 4,5 / 5,0 / 5,5 mm",
+        "slug": "4-17-federunterlegscheiben-4-5-5-0-5-5-mm",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-17-federunterlegscheiben-4-5-5-0-5-5-mm"
+      },
+      {
+        "name": "Ventil-Unterlegscheibe 5 mm",
+        "slug": "4-12-ventil-unterlegscheibe-5-mm",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-12-ventil-unterlegscheibe-5-mm"
+      }
+    ],
+    "ventilfuehrungen": [
+      {
+        "name": "Ventilführung 5 mm",
+        "slug": "4-18-ventilfuehrung-5-mm",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-18-ventilfuehrung-5-mm"
+      }
+    ],
+    "ventilschaftdichtungen": [
+      {
+        "name": "Ventilschaftdichtung 5 / 6 mm",
+        "slug": "4-19-ventilschaftdichtung-5-6-mm",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-19-ventilschaftdichtung-5-6-mm"
+      }
+    ],
+    "ventilsitzringe": [
+      {
+        "name": "Ventilsitzring Einlass",
+        "slug": "4-21-ventilsitzring-einlass",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-21-ventilsitzring-einlass"
+      },
+      {
+        "name": "Ventilsitzring Auslass",
+        "slug": "4-22-ventilsitzring-auslass",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-22-ventilsitzring-auslass"
+      }
+    ],
+    "ventiltrieb": [
+      {
+        "name": "Ventiltrieb-Satz 5 mm",
+        "slug": "4-9-ventiltrieb-satz-5-mm",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-9-ventiltrieb-satz-5-mm"
+      }
+    ],
+    "nockenwelle": [
+      {
+        "name": "Tornado Nockenwellen",
+        "slug": "4-10-tornado-nockenwellen",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-10-tornado-nockenwellen"
+      }
+    ],
+    "steuerkette": [
+      {
+        "name": "Verstärkte Steuerkette 124L / 128L",
+        "slug": "4-11-verstaerkte-steuerkette-124l-128l",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-11-verstaerkte-steuerkette-124l-128l"
+      }
+    ],
+    "kolben": [
+      {
+        "name": "CP-Kolben komplett mit Bodenbeschichtung",
+        "slug": "4-23-cp-kolben-komplett-mit-bodenbeschichtung",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-23-cp-kolben-komplett-mit-bodenbeschichtung"
+      },
+      {
+        "name": "Wössner-Kolben komplett",
+        "slug": "4-24-woessner-kolben-komplett",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-24-woessner-kolben-komplett"
+      }
+    ],
+    "kolbenbolzen": [
+      {
+        "name": "Titan-Kolbenbolzen",
+        "slug": "4-20-titan-kolbenbolzen",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-20-titan-kolbenbolzen"
+      }
+    ],
+    "zylinderdichtung": [
+      {
+        "name": "Zylinderdichtung",
+        "slug": "4-25-zylinderdichtung",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-25-zylinderdichtung"
+      }
+    ],
+    "zylinder": [
+      {
+        "name": "Zylinderüberholung (Nikasil)",
+        "slug": "4-26-zylinderueberholung-nikasil",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-26-zylinderueberholung-nikasil"
+      }
+    ],
+    "pleuel": [
+      {
+        "name": "Carrillo-Pleuel",
+        "slug": "4-27-carrillo-pleuel",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-27-carrillo-pleuel"
+      }
+    ],
+    "lager": [
+      {
+        "name": "Versilbertes Lager Tornado",
+        "slug": "4-28-versilbertes-lager-tornado",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-28-versilbertes-lager-tornado"
+      }
+    ],
+    "hubzapfen": [
+      {
+        "name": "Hubzapfen Tornado (massiv)",
+        "slug": "4-29-hubzapfen-tornado-massiv",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-29-hubzapfen-tornado-massiv"
+      }
+    ],
+    "kurbelwangen": [
+      {
+        "name": "Kurbelwangen",
+        "slug": "4-31-kurbelwangen",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-31-kurbelwangen"
+      }
+    ],
+    "kupplungsscheiben": [
+      {
+        "name": "Kupplungsscheiben",
+        "slug": "4-30-kupplungsscheiben",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-30-kupplungsscheiben"
+      }
+    ],
+    "zuendung": [
+      {
+        "name": "PVL-Digitalzündung, 2 Kennfelder",
+        "slug": "4-32-pvl-digitalzuendung-2-kennfelder",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-32-pvl-digitalzuendung-2-kennfelder"
+      },
+      {
+        "name": "PVL-Analogzündung",
+        "slug": "4-33-pvl-analogzuendung",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-33-pvl-analogzuendung"
+      }
+    ],
+    "zuendkerze": [
+      {
+        "name": "Zündkerze NGK",
+        "slug": "4-34-zuendkerze-ngk",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-34-zuendkerze-ngk"
+      }
+    ],
+    "vergaser": [
+      {
+        "name": "Vergaser BLIXT",
+        "slug": "4-35-vergaser-blixt",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-35-vergaser-blixt"
+      }
+    ],
+    "oeldeckel": [
+      {
+        "name": "Motoröl Olfino",
+        "slug": "4-36-motoroel-olfino",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-36-motoroel-olfino"
+      }
+    ],
+    "kurbelgehaeuse": [
+      {
+        "name": "Tuning-Kit GM 500",
+        "slug": "4-1-tuning-kit-gm-500",
+        "url": "https://tornado-racing-moto.com/en/categories/speedway/gm-500/4-1-tuning-kit-gm-500"
+      }
+    ]
+  },
+  "explosion_offsets_gltf": {
+    "ventildeckel": [
+      0.0,
+      0.36,
+      0.0
+    ],
+    "nockenwelle": [
+      0.0,
+      0.29,
+      0.0
+    ],
+    "ventiltrieb": [
+      0.0,
+      0.235,
+      0.0
+    ],
+    "ventilkeile": [
+      0.0,
+      0.2,
+      0.0
+    ],
+    "federteller": [
+      0.0,
+      0.175,
+      0.0
+    ],
+    "ventilfedern": [
+      0.0,
+      0.145,
+      0.0
+    ],
+    "federunterlegscheiben": [
+      0.0,
+      0.115,
+      0.0
+    ],
+    "ventilschaftdichtungen": [
+      0.0,
+      0.095,
+      0.0
+    ],
+    "ventilfuehrungen": [
+      0.0,
+      0.07,
+      0.0
+    ],
+    "ventilsitzringe": [
+      0.0,
+      0.03,
+      0.0
+    ],
+    "einlassventile": [
+      -0.1,
+      0.0,
+      0.0
+    ],
+    "auslassventile": [
+      0.1,
+      0.0,
+      0.0
+    ],
+    "zuendkerze": [
+      0.0,
+      0.03,
+      0.17
+    ],
+    "steuerkette": [
+      0.0,
+      0.0,
+      -0.18
+    ],
+    "kolben": [
+      0.0,
+      -0.02,
+      0.0
+    ],
+    "kolbenbolzen": [
+      0.0,
+      -0.02,
+      0.17
+    ],
+    "pleuel": [
+      0.0,
+      -0.1,
+      0.0
+    ],
+    "zylinderdichtung": [
+      0.0,
+      -0.05,
+      0.0
+    ],
+    "kurbelwangen": [
+      0.0,
+      -0.25,
+      0.0
+    ],
+    "hubzapfen": [
+      0.0,
+      -0.25,
+      0.13
+    ],
+    "lager": [
+      0.0,
+      -0.25,
+      -0.13
+    ],
+    "kupplungsscheiben": [
+      0.0,
+      0.0,
+      -0.17
+    ],
+    "zuendungsdeckel": [
+      0.0,
+      0.0,
+      0.12
+    ],
+    "oeldeckel": [
+      0.0,
+      0.09,
+      0.0
+    ],
+    "vergaser": [
+      -0.09,
+      0.0,
+      0.0
+    ],
+    "luftfilter": [
+      -0.16,
+      0.0,
+      0.0
+    ]
+  }
+}

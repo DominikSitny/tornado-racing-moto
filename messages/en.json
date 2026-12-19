@@ -57,7 +57,12 @@
     "lead": "Pick a category, then your model and the right part.",
     "numberShort": "No.",
     "partNumber": "Part number",
-    "searchCount": "{count, plural, one {# result} other {# results}}"
+    "searchCount": "{count, plural, one {# result} other {# results}}",
+    "view3d": "View in 3D",
+    "finderEyebrow": "New: 3D part finder",
+    "finderTitle": "Explore the GM 500 in 3D",
+    "finderLead": "Open the engine, explode the parts and find the matching Tornado part with one click.",
+    "finderCta": "Open 3D part finder"
   },
   "contact": {
     "title": "Contact",
