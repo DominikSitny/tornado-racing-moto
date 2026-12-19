@@ -91,7 +91,8 @@
     "pages": "Seiten",
     "contact": "Kontakt",
     "imprint": "Impressum",
-    "privacy": "Datenschutz"
+    "privacy": "Datenschutz",
+    "cookieSettings": "Cookie-Einstellungen"
   },
   "contactMessage": {
     "greeting": "Hallo,",
@@ -141,5 +142,12 @@
     "hint": "Diese Teile werden mit deiner Nachricht verschickt.",
     "messageOptional": "Optional: Hersteller, Baujahr, Fragen …",
     "clear": "Liste leeren"
+  },
+  "consent": {
+    "title": "Besucherstatistik",
+    "text": "Wir möchten sehen, welche Teile auf Interesse stoßen, und unseren Katalog danach ausrichten. Dürfen wir dafür eine zufällige Kennung in deinem Browser speichern, damit wir wiederkehrende Besuche erkennen? Du kannst deine Wahl jederzeit über „Cookie-Einstellungen“ unten auf der Seite ändern.",
+    "accept": "Einverstanden",
+    "decline": "Ablehnen",
+    "more": "Mehr in der Datenschutzerklärung"
   }
 }

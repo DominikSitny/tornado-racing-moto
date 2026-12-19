@@ -91,7 +91,8 @@
     "pages": "Strony",
     "contact": "Kontakt",
     "imprint": "Nota prawna",
-    "privacy": "Polityka prywatności"
+    "privacy": "Polityka prywatności",
+    "cookieSettings": "Ustawienia cookies"
   },
   "contactMessage": {
     "greeting": "Dzień dobry,",
@@ -141,5 +142,12 @@
     "hint": "Te części zostaną wysłane razem z wiadomością.",
     "messageOptional": "Opcjonalnie: marka, rocznik, pytania …",
     "clear": "Wyczyść listę"
+  },
+  "consent": {
+    "title": "Statystyki odwiedzin",
+    "text": "Chcemy wiedzieć, które części cieszą się zainteresowaniem, aby rozwijać nasz katalog. Czy możemy zapisać w Twojej przeglądarce losowy identyfikator, aby rozpoznawać ponowne wizyty? Swój wybór możesz w każdej chwili zmienić w „Ustawieniach cookies” na dole strony.",
+    "accept": "Zgadzam się",
+    "decline": "Odrzuć",
+    "more": "Więcej w polityce prywatności"
   }
 }

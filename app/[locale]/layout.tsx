@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl';
+import SiteAnalytics from '@/components/SiteAnalytics';
 import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
@@ -134,10 +135,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className={`light ${fontSans.variable} ${fontDisplay.variable} ${fontMono.variable}`}>
       <head>
-        <link rel="alternate" hrefLang="de" href={`${BASE_URL}/de`} />
-        <link rel="alternate" hrefLang="en" href={`${BASE_URL}/en`} />
-        <link rel="alternate" hrefLang="pl" href={`${BASE_URL}/pl`} />
-        <link rel="alternate" hrefLang="x-default" href={`${BASE_URL}/en`} />
+        {/* Sprachverweise (hreflang) kommen pro Seite aus generateMetadata und als HTTP-Header von next-intl – hier keine festen Links, sonst zeigen Unterseiten fälschlich auf die Startseiten. */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
@@ -151,6 +149,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider messages={messages}>
           <Providers>
             {children}
+            <SiteAnalytics />
           </Providers>
         </NextIntlClientProvider>
       </body>

@@ -91,7 +91,8 @@
     "pages": "Pages",
     "contact": "Contact",
     "imprint": "Imprint",
-    "privacy": "Privacy policy"
+    "privacy": "Privacy policy",
+    "cookieSettings": "Cookie settings"
   },
   "contactMessage": {
     "greeting": "Hello,",
@@ -141,5 +142,12 @@
     "hint": "These parts will be sent with your message.",
     "messageOptional": "Optional: make, year, questions …",
     "clear": "Clear list"
+  },
+  "consent": {
+    "title": "Visitor statistics",
+    "text": "We would like to see which parts people are interested in so we can improve our catalogue. May we store a random identifier in your browser to recognise repeat visits? You can change your choice at any time via “Cookie settings” at the bottom of the page.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "more": "More in the privacy policy"
   }
 }

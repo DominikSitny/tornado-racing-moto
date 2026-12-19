@@ -35,9 +35,12 @@ import {
   RefreshCw,
   Globe,
   AlertTriangle,
+  BarChart3,
+  LayoutGrid,
 } from 'lucide-react';
 import Image from 'next/image';
 import PartImage from '@/components/PartImage';
+import AnalyticsPanel from '@/components/admin/AnalyticsPanel';
 import { prepareImage, UnsupportedImageError, MIN_RECOMMENDED_EDGE } from '@/lib/prepare-image';
 import { Category, Model, Part } from '@/lib/types';
 
@@ -63,6 +66,7 @@ const sameText = (a: string, b: string) => a.trim().toLocaleLowerCase('de') === 
 
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [section, setSection] = useState<'catalog' | 'stats'>('catalog');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -691,10 +695,12 @@ export default function AdminPage() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h1 className="text-2xl font-bold text-secondary flex items-center gap-2">
-                Katalog-Verwaltung
-                <Chip size="sm" color="primary" variant="flat" startContent={<Globe size={12} />}>
-                  DE / EN / PL
-                </Chip>
+                {section === 'stats' ? 'Besucherstatistik' : 'Katalog-Verwaltung'}
+                {section === 'catalog' && (
+                  <Chip size="sm" color="primary" variant="flat" startContent={<Globe size={12} />}>
+                    DE / EN / PL
+                  </Chip>
+                )}
               </h1>
               <p className="text-gray-500 text-sm">Tornado Racing Moto</p>
             </div>
@@ -709,14 +715,40 @@ export default function AdminPage() {
                   Gespeichert!
                 </Chip>
               )}
-              <Button
-                variant="flat"
-                size="sm"
-                startContent={<RefreshCw size={16} />}
-                onClick={loadCatalog}
-              >
-                Aktualisieren
-              </Button>
+              <div className="flex rounded-lg bg-gray-100 p-1 gap-1" role="tablist" aria-label="Bereich">
+                <Button
+                  size="sm"
+                  role="tab"
+                  aria-selected={section === 'catalog'}
+                  variant={section === 'catalog' ? 'solid' : 'light'}
+                  color={section === 'catalog' ? 'primary' : 'default'}
+                  startContent={<LayoutGrid size={16} />}
+                  onClick={() => setSection('catalog')}
+                >
+                  Katalog
+                </Button>
+                <Button
+                  size="sm"
+                  role="tab"
+                  aria-selected={section === 'stats'}
+                  variant={section === 'stats' ? 'solid' : 'light'}
+                  color={section === 'stats' ? 'primary' : 'default'}
+                  startContent={<BarChart3 size={16} />}
+                  onClick={() => setSection('stats')}
+                >
+                  Statistik
+                </Button>
+              </div>
+              {section === 'catalog' && (
+                <Button
+                  variant="flat"
+                  size="sm"
+                  startContent={<RefreshCw size={16} />}
+                  onClick={loadCatalog}
+                >
+                  Aktualisieren
+                </Button>
+              )}
               <Button
                 color="danger"
                 variant="flat"
@@ -731,6 +763,11 @@ export default function AdminPage() {
         </div>
       </header>
 
+      {section === 'stats' ? (
+        <main className="container mx-auto px-4 py-8">
+          <AnalyticsPanel password={password} />
+        </main>
+      ) : (
       <main className="container mx-auto px-4 py-8">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
           <div className="flex items-center gap-3">
@@ -820,6 +857,7 @@ export default function AdminPage() {
           </Card>
         )}
       </main>
+      )}
 
       <Modal isOpen={isOpen} onClose={onClose} size="2xl" scrollBehavior="inside">
         <ModalContent>

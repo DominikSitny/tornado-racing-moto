@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, FormEvent } from 'react';
+import { track, visitorId } from '@/lib/analytics-client';
 import { Input, Textarea, Button } from '@nextui-org/react';
 import { Send, CheckCircle, X } from 'lucide-react';
 import Link from 'next/link';
@@ -86,10 +87,12 @@ export default function ContactForm({ initialMessage = '' }: ContactFormProps) {
           locale,
           website: honeypotRef.current?.value ?? '',
           parts: inquiry.items.map(({ code, name, model }) => ({ code, name, model })),
+          vid: visitorId(),
         }),
       });
 
       if (response.ok) {
+        track('inquiry', window.location.pathname);
         setSubmitted(true);
         setFormData({ name: '', email: '', message: '' });
         inquiry.clear();

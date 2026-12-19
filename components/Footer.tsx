@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { FaInstagram, FaFacebook } from 'react-icons/fa';
 import { useLocale, useTranslations } from 'next-intl';
 import { contactInfo, phoneHref } from '@/lib/contact-info';
+import { openConsentSettings } from '@/lib/analytics-client';
 
 export default function Footer() {
   const locale = useLocale();
@@ -90,6 +91,9 @@ export default function Footer() {
             <Link href={`/${locale}/datenschutz`} className="hover:text-white transition-colors">
               {tFooter('privacy')}
             </Link>
+            <button type="button" onClick={openConsentSettings} className="hover:text-white transition-colors">
+              {tFooter('cookieSettings')}
+            </button>
           </nav>
         </div>
       </div>

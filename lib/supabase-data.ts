@@ -214,7 +214,7 @@ let serviceClient: SupabaseClient | null = null;
  * (SUPABASE_SERVICE_ROLE_KEY, nur in Vercel hinterlegt, nie im Browser).
  * Der öffentliche Schlüssel darf dadurch in Supabase auf "nur lesen" beschränkt werden.
  */
-function adminDb(): SupabaseClient {
+export function adminDb(): SupabaseClient {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!key || !url) {

@@ -119,6 +119,10 @@ export async function POST(request: NextRequest) {
     const email = String(body.email ?? '').trim();
     const message = String(body.message ?? '').trim();
     const parts = readParts(body.parts);
+    // Besucher-ID aus der Statistik (nur wenn der Besucher dem Cookie-Banner zugestimmt hat)
+    const visitor = typeof body.vid === 'string' && /^[0-9a-f-]{36}$/i.test(body.vid)
+      ? '#' + body.vid.replace(/-/g, '').slice(0, 6).toUpperCase()
+      : null;
 
     // A message is optional when parts from the inquiry list are attached
     if (!name || !email || (!message && parts.length === 0)) {
@@ -138,7 +142,7 @@ export async function POST(request: NextRequest) {
       to: mailConfig().inbox,
       replyTo: email,
       subject: `Neue Kontaktanfrage von ${name.replace(/[\r\n]+/g, ' ')}${parts.length ? ` – ${parts.length} ${parts.length === 1 ? 'Teil' : 'Teile'}` : ''}`,
-      text: `Neue Kontaktanfrage über die Website\n\nName: ${name}\nE-Mail: ${email}\nSprache: ${locale.toUpperCase()}\n\n${partsText(parts, PARTS_LABEL.de)}Nachricht:\n${message || '–'}\n\n– Antworte einfach auf diese E-Mail, die Antwort geht direkt an ${email}.`,
+      text: `Neue Kontaktanfrage über die Website\n\nName: ${name}\nE-Mail: ${email}\nSprache: ${locale.toUpperCase()}\n${visitor ? `Besucher-ID: ${visitor} (Admin → Statistik)\n` : ''}\n${partsText(parts, PARTS_LABEL.de)}Nachricht:\n${message || '–'}\n\n– Antworte einfach auf diese E-Mail, die Antwort geht direkt an ${email}.`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <div style="background: #001f3f; padding: 24px 30px;">
@@ -148,6 +152,7 @@ export async function POST(request: NextRequest) {
             <p style="margin: 6px 0;"><strong>Name:</strong> ${safe.name}</p>
             <p style="margin: 6px 0;"><strong>E-Mail:</strong> <a href="mailto:${safe.email}">${safe.email}</a></p>
             <p style="margin: 6px 0;"><strong>Sprache:</strong> ${locale.toUpperCase()}</p>
+            ${visitor ? `<p style="margin: 6px 0;"><strong>Besucher-ID:</strong> ${visitor} <span style="color: #6b7280;">(im Admin-Bereich unter „Statistik“ siehst du, welche Seiten diese Person angesehen hat)</span></p>` : ''}
             ${partsHtml(parts, PARTS_LABEL.de)}
             <h2 style="color: #001f3f; margin-top: 24px; font-size: 18px;">Nachricht</h2>
             <div style="background: white; padding: 20px; border: 1px solid #e5e7eb;">

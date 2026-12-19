@@ -5,7 +5,8 @@ import { Locale } from '@/lib/types';
  * Impressum und Datenschutzerklärung (DE / EN / PL).
  * Beschreibt nur, was die Website tatsächlich tut (Stand: Dezember 2026):
  * Hosting bei Vercel, Katalog/Bilder bei Supabase, Kontaktformular per SMTP über wp.pl,
- * Vercel Web Analytics ohne Cookies, lokal eingebundene Schriften, keine Cookies.
+ * Vercel Web Analytics ohne Cookies, eigene Besucherstatistik (Supabase, page_views) mit
+ * Einwilligungs-Banner für die Besucherkennung, lokal eingebundene Schriften.
  * Bei Änderungen an der Website (z. B. neue Dienste, Cookies) bitte anpassen.
  */
 
@@ -109,27 +110,29 @@ export function getPrivacy(locale: Locale): LegalDocument {
         {
           title: '3. Product catalogue and images',
           body: [
-            'Catalogue content and product images are stored with Supabase Inc. (database and file storage). No personal data of visitors is stored there; your browser does not connect to Supabase directly when you view the catalogue.',
+            'Catalogue content and product images are stored with Supabase Inc. (database and file storage). Your browser does not connect to Supabase directly when you view the catalogue. Our own visitor statistics (section 5) are also stored in this database.',
           ],
         },
         {
           title: '4. Contact form, email and phone',
           body: [
-            'If you contact us via the contact form, we process your name, email address and message in order to answer your enquiry. The message is sent by email through the mail server of our email provider wp.pl (Wirtualna Polska Media S.A., Poland) to our mailbox; you also receive a confirmation email. The data is not stored in a database on this website.',
+            'If you contact us via the contact form, we process your name, email address and message in order to answer your enquiry. The message is sent by email through the mail server of our email provider wp.pl (Wirtualna Polska Media S.A., Poland) to our mailbox; you also receive a confirmation email. The enquiry itself is not stored in a database on this website. If you have consented to the visitor statistics, your random visitor ID (section 5) is added to the enquiry email.',
             'The same applies when you contact us by email or phone. Legal basis: Art. 6(1)(b) GDPR (steps prior to a contract) and Art. 6(1)(f) GDPR (legitimate interest in answering enquiries). We delete the data once your enquiry has been dealt with, unless statutory retention obligations apply.',
           ],
         },
         {
-          title: '5. Visitor statistics (Vercel Web Analytics)',
+          title: '5. Visitor statistics',
           body: [
-            'To understand how the website is used, we use Vercel Web Analytics. It works without cookies and records, for example, the page visited, the referring page, country, device type and browser. Visitors are not identified and are not recognised across days.',
-            'Legal basis: Art. 6(1)(f) GDPR (legitimate interest in improving the website).',
+            'a) Vercel Web Analytics: to understand how the website is used, we use Vercel Web Analytics. It works without cookies and records, for example, the page visited, the referring page, country, device type and browser. Visitors are not identified and are not recognised across days. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in improving the website).',
+            'b) Our own statistics: to see which parts people are interested in, we record for each page view the page visited, date and time, the referring website, your approximate location (country, region, city – derived from the IP address by our hosting provider; we do not store the IP address itself), device type, browser and operating system, and whether an enquiry was sent via the contact form. The data is stored in our database with Supabase Inc. and deleted after 13 months; it may be transferred to the USA on the basis of appropriate safeguards (EU Standard Contractual Clauses).',
+            'Without your consent, this information is stored without an identifier, so individual page views cannot be linked to a person (legal basis: Art. 6(1)(f) GDPR – legitimate interest in improving our offer).',
+            'If you choose “Accept” in the banner, we additionally store a random identifier in your browser (local storage). This lets us see your page views together, including across several days. If you send us an enquiry, this identifier is added to it, so we can link the page views to you. The legal basis is your consent (Art. 6(1)(a) GDPR and the rules on access to end devices under Art. 5(3) of the ePrivacy Directive and the national laws implementing it). You can withdraw your consent at any time with effect for the future via “Cookie settings” at the bottom of the page; the identifier is then deleted from your browser.',
           ],
         },
         {
           title: '6. Cookies and local storage',
           body: [
-            'This website does not use cookies. Fonts are hosted on our own server; no connection to Google is made.',
+            'This website does not set cookies in the technical sense. For the visitor statistics, we store your choice in the cookie banner and – only with your consent – a random visitor identifier in your browser’s local storage (section 5). Fonts are hosted on our own server; no connection to Google is made.',
             'If you add parts to the inquiry list, the list (part number, name, model) is stored only locally in your browser (local storage). It is not transmitted to us until you send the contact form, and it is deleted when you send the inquiry or clear the list.',
             'Only in the password-protected admin area is the login stored in your browser’s session storage for the duration of the session; it is deleted when the tab is closed.',
           ],
@@ -165,27 +168,29 @@ export function getPrivacy(locale: Locale): LegalDocument {
         {
           title: '3. Katalog produktów i zdjęcia',
           body: [
-            'Treści katalogu i zdjęcia produktów są przechowywane w Supabase Inc. (baza danych i magazyn plików). Nie są tam zapisywane dane osobowe odwiedzających; podczas przeglądania katalogu Twoja przeglądarka nie łączy się bezpośrednio z Supabase.',
+            'Treści katalogu i zdjęcia produktów są przechowywane w Supabase Inc. (baza danych i magazyn plików). Podczas przeglądania katalogu Twoja przeglądarka nie łączy się bezpośrednio z Supabase. W tej bazie danych przechowujemy również własne statystyki odwiedzin (pkt 5).',
           ],
         },
         {
           title: '4. Formularz kontaktowy, e-mail i telefon',
           body: [
-            'Jeśli skontaktujesz się z nami przez formularz, przetwarzamy Twoje imię, adres e-mail i treść wiadomości w celu odpowiedzi na zapytanie. Wiadomość jest wysyłana e-mailem przez serwer pocztowy naszego dostawcy wp.pl (Wirtualna Polska Media S.A., Polska) na naszą skrzynkę; otrzymasz również e-mail z potwierdzeniem. Dane nie są zapisywane w bazie danych tej strony.',
+            'Jeśli skontaktujesz się z nami przez formularz, przetwarzamy Twoje imię, adres e-mail i treść wiadomości w celu odpowiedzi na zapytanie. Wiadomość jest wysyłana e-mailem przez serwer pocztowy naszego dostawcy wp.pl (Wirtualna Polska Media S.A., Polska) na naszą skrzynkę; otrzymasz również e-mail z potwierdzeniem. Samo zapytanie nie jest zapisywane w bazie danych tej strony. Jeśli wyraziłeś(-aś) zgodę na statystyki odwiedzin, do e-maila z zapytaniem dołączany jest Twój losowy identyfikator odwiedzającego (pkt 5).',
             'To samo dotyczy kontaktu e-mailowego lub telefonicznego. Podstawa prawna: art. 6 ust. 1 lit. b RODO (działania przed zawarciem umowy) oraz art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes w odpowiadaniu na zapytania). Dane usuwamy po załatwieniu sprawy, o ile nie obowiązują ustawowe okresy przechowywania.',
           ],
         },
         {
-          title: '5. Statystyki odwiedzin (Vercel Web Analytics)',
+          title: '5. Statystyki odwiedzin',
           body: [
-            'Aby zrozumieć, jak korzystasz ze strony, używamy Vercel Web Analytics. Narzędzie działa bez plików cookie i rejestruje m.in. odwiedzaną stronę, stronę odsyłającą, kraj, typ urządzenia i przeglądarkę. Odwiedzający nie są identyfikowani ani rozpoznawani w kolejnych dniach.',
-            'Podstawa prawna: art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes w ulepszaniu strony).',
+            'a) Vercel Web Analytics: aby zrozumieć, jak korzystasz ze strony, używamy Vercel Web Analytics. Narzędzie działa bez plików cookie i rejestruje m.in. odwiedzaną stronę, stronę odsyłającą, kraj, typ urządzenia i przeglądarkę. Odwiedzający nie są identyfikowani ani rozpoznawani w kolejnych dniach. Podstawa prawna: art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes w ulepszaniu strony).',
+            'b) Własne statystyki: aby wiedzieć, które części cieszą się zainteresowaniem, przy każdym wyświetleniu strony zapisujemy: odwiedzaną stronę, datę i godzinę, stronę odsyłającą, przybliżoną lokalizację (kraj, region, miasto – ustalane przez naszego dostawcę hostingu na podstawie adresu IP; samego adresu IP nie zapisujemy), typ urządzenia, przeglądarkę i system operacyjny oraz informację, czy wysłano zapytanie przez formularz kontaktowy. Dane są przechowywane w naszej bazie danych w Supabase Inc. i usuwane po 13 miesiącach; mogą być przekazywane do USA na podstawie odpowiednich zabezpieczeń (standardowe klauzule umowne UE).',
+            'Bez Twojej zgody dane te są zapisywane bez identyfikatora, więc pojedynczych wyświetleń nie da się przypisać do osoby (podstawa prawna: art. 6 ust. 1 lit. f RODO – prawnie uzasadniony interes w ulepszaniu naszej oferty).',
+            'Jeśli w banerze wybierzesz „Zgadzam się”, dodatkowo zapisujemy w Twojej przeglądarce (pamięć lokalna) losowy identyfikator. Dzięki temu widzimy Twoje wyświetlenia razem, także na przestrzeni kilku dni. Jeśli wyślesz nam zapytanie, identyfikator zostanie do niego dołączony, dzięki czemu możemy przypisać wyświetlenia do Ciebie. Podstawą prawną jest Twoja zgoda (art. 6 ust. 1 lit. a RODO oraz przepisy dotyczące dostępu do urządzenia końcowego – art. 5 ust. 3 dyrektywy ePrivacy i przepisy krajowe). Możesz ją w każdej chwili wycofać ze skutkiem na przyszłość w „Ustawieniach cookies” na dole strony; identyfikator zostanie wtedy usunięty z Twojej przeglądarki.',
           ],
         },
         {
           title: '6. Pliki cookie i pamięć lokalna',
           body: [
-            'Strona nie używa plików cookie. Czcionki są hostowane na naszym serwerze; nie następuje połączenie z Google.',
+            'Strona nie zapisuje plików cookie w sensie technicznym. Na potrzeby statystyk odwiedzin zapisujemy w pamięci lokalnej przeglądarki Twój wybór w banerze cookies oraz – wyłącznie za Twoją zgodą – losowy identyfikator odwiedzającego (pkt 5). Czcionki są hostowane na naszym serwerze; nie następuje połączenie z Google.',
             'Jeśli dodasz części do listy zapytania, lista (numer, nazwa, model części) jest zapisywana wyłącznie lokalnie w Twojej przeglądarce (pamięć lokalna). Nie jest przekazywana do nas, dopóki nie wyślesz formularza kontaktowego, i zostaje usunięta po wysłaniu zapytania lub wyczyszczeniu listy.',
             'Jedynie w chronionym hasłem panelu administracyjnym logowanie jest zapisywane w pamięci sesji przeglądarki na czas sesji; zostaje usunięte po zamknięciu karty.',
           ],
@@ -220,27 +225,29 @@ export function getPrivacy(locale: Locale): LegalDocument {
       {
         title: '3. Produktkatalog und Bilder',
         body: [
-          'Kataloginhalte und Produktbilder werden bei Supabase Inc. gespeichert (Datenbank und Dateispeicher). Dort werden keine personenbezogenen Daten von Besuchern gespeichert; dein Browser stellt beim Ansehen des Katalogs keine direkte Verbindung zu Supabase her.',
+          'Kataloginhalte und Produktbilder werden bei Supabase Inc. gespeichert (Datenbank und Dateispeicher). Dein Browser stellt beim Ansehen des Katalogs keine direkte Verbindung zu Supabase her. In dieser Datenbank speichern wir außerdem unsere eigene Besucherstatistik (Abschnitt 5).',
         ],
       },
       {
         title: '4. Kontaktformular, E-Mail und Telefon',
         body: [
-          'Wenn du uns über das Kontaktformular schreibst, verarbeiten wir Name, E-Mail-Adresse und Nachricht, um deine Anfrage zu beantworten. Die Nachricht wird per E-Mail über den Mailserver unseres E-Mail-Anbieters wp.pl (Wirtualna Polska Media S.A., Polen) an unser Postfach gesendet; du erhältst außerdem eine Bestätigungs-E-Mail. Eine Speicherung in einer Datenbank dieser Website erfolgt nicht.',
+          'Wenn du uns über das Kontaktformular schreibst, verarbeiten wir Name, E-Mail-Adresse und Nachricht, um deine Anfrage zu beantworten. Die Nachricht wird per E-Mail über den Mailserver unseres E-Mail-Anbieters wp.pl (Wirtualna Polska Media S.A., Polen) an unser Postfach gesendet; du erhältst außerdem eine Bestätigungs-E-Mail. Die Anfrage selbst wird nicht in einer Datenbank dieser Website gespeichert. Wenn du der Besucherstatistik zugestimmt hast, wird deine zufällige Besucherkennung (Abschnitt 5) in der Anfrage-E-Mail mitgeschickt.',
           'Dasselbe gilt, wenn du uns per E-Mail oder Telefon kontaktierst. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Anbahnung eines Vertrags) und Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Beantwortung von Anfragen). Wir löschen die Daten, sobald deine Anfrage erledigt ist, sofern keine gesetzlichen Aufbewahrungspflichten bestehen.',
         ],
       },
       {
-        title: '5. Besucherstatistik (Vercel Web Analytics)',
+        title: '5. Besucherstatistik',
         body: [
-          'Um zu verstehen, wie die Website genutzt wird, verwenden wir Vercel Web Analytics. Es arbeitet ohne Cookies und erfasst z. B. die aufgerufene Seite, die zuvor besuchte Seite, Land, Gerätetyp und Browser. Besucher werden dabei nicht identifiziert und nicht über mehrere Tage wiedererkannt.',
-          'Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Verbesserung der Website).',
+          'a) Vercel Web Analytics: Um zu verstehen, wie die Website genutzt wird, verwenden wir Vercel Web Analytics. Es arbeitet ohne Cookies und erfasst z. B. die aufgerufene Seite, die zuvor besuchte Seite, Land, Gerätetyp und Browser. Besucher werden dabei nicht identifiziert und nicht über mehrere Tage wiedererkannt. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Verbesserung der Website).',
+          'b) Eigene Statistik: Damit wir sehen, welche Teile auf Interesse stoßen, erfassen wir bei jedem Seitenaufruf die aufgerufene Seite, Datum und Uhrzeit, die verweisende Website, deinen ungefähren Standort (Land, Region, Stadt – von unserem Hosting-Anbieter aus der IP-Adresse abgeleitet; die IP-Adresse selbst speichern wir nicht), Gerätetyp, Browser und Betriebssystem sowie, ob über das Kontaktformular eine Anfrage gesendet wurde. Die Daten werden in unserer Datenbank bei Supabase Inc. gespeichert und nach 13 Monaten gelöscht; dabei können Daten auf Grundlage geeigneter Garantien (EU-Standardvertragsklauseln) in die USA übermittelt werden.',
+          'Ohne deine Einwilligung werden diese Angaben ohne Kennung gespeichert; einzelne Aufrufe lassen sich dann keiner Person zuordnen (Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO – berechtigtes Interesse an der Verbesserung unseres Angebots).',
+          'Wenn du im Banner „Einverstanden“ wählst, speichern wir zusätzlich eine zufällige Kennung in deinem Browser (Local Storage). Damit sehen wir deine Aufrufe zusammenhängend, auch über mehrere Tage. Sendest du uns eine Anfrage, wird die Kennung mitgeschickt, sodass wir die Aufrufe deiner Person zuordnen können. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO sowie die Vorschriften zum Zugriff auf Endgeräte nach Art. 5 Abs. 3 der ePrivacy-Richtlinie und den nationalen Umsetzungsgesetzen, z. B. § 25 Abs. 1 TDDDG). Du kannst sie jederzeit mit Wirkung für die Zukunft über „Cookie-Einstellungen“ am Seitenende widerrufen; die Kennung wird dann aus deinem Browser gelöscht.',
         ],
       },
       {
         title: '6. Cookies und lokale Speicherung',
         body: [
-          'Diese Website verwendet keine Cookies. Schriftarten werden von unserem eigenen Server geladen; eine Verbindung zu Google findet nicht statt.',
+          'Diese Website setzt keine Cookies im technischen Sinn. Für die Besucherstatistik speichern wir im Local Storage deines Browsers deine Entscheidung im Cookie-Banner und – nur mit deiner Einwilligung – eine zufällige Besucherkennung (Abschnitt 5). Schriftarten werden von unserem eigenen Server geladen; eine Verbindung zu Google findet nicht statt.',
           'Wenn du Teile zur Anfrage-Liste hinzufügst, wird diese Liste (Teilenummer, Name, Modell) ausschließlich lokal in deinem Browser gespeichert (Local Storage). Sie wird erst an uns übertragen, wenn du das Kontaktformular absendest, und danach bzw. beim Leeren der Liste gelöscht.',
           'Nur im passwortgeschützten Admin-Bereich wird die Anmeldung für die Dauer der Sitzung im Sitzungsspeicher deines Browsers abgelegt; sie wird beim Schließen des Tabs gelöscht.',
         ],
