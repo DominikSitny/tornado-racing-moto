@@ -65,6 +65,8 @@
     "finderCta": "Open 3D part finder",
     "model3d": "3D model",
     "model3dHint": "Drag to rotate",
+    "photoSoon": "Photo coming soon",
+    "photoSoonSub": "Part available on request",
     "model3dOpen": "View 3D model",
     "model3dClose": "Close",
     "model3dLoading": "Loading 3D model …",

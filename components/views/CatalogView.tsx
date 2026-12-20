@@ -79,7 +79,7 @@ export default function CatalogView({ categories }: { categories: Category[] }) 
                       <li key={hit.href} className="border-b border-secondary/15">
                         <Link href={hit.href} className="group flex items-center gap-4 py-3 pr-2 hover:bg-gray-50 transition-colors">
                           {hit.kind === 'part' ? (
-                            <PartImage src={hit.image ?? ''} alt={hit.title} sizes="64px" className="w-16 h-12 shrink-0 border border-secondary/10 [&_img]:p-1 [&_span]:hidden" />
+                            <PartImage src={hit.image ?? ''} alt={hit.title} sizes="64px" className="w-16 h-12 shrink-0 border border-secondary/10 [&_img]:p-1 [&_span]:hidden [&_.ph-frame]:hidden [&_.ph-badge]:h-8 [&_.ph-badge]:w-8 [&_.ph-badge_svg]:h-4 [&_.ph-badge_svg]:w-4" />
                           ) : (
                             <span className="w-16 h-12 shrink-0 flex items-center justify-center font-mono text-[10px] uppercase tracking-[0.15em] text-secondary/40 border border-secondary/10">
                               {tSearch('model')}

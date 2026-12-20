@@ -75,3 +75,12 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .race-flag-wave, .race-finish-pulse, .race-pop, .race-spray { animation: none; }
 }
+
+/* Sanduhr im Platzhalter „Foto folgt“: ruht, dreht sich dann ruhig um */
+@keyframes hourglass {
+  0%, 70% { transform: rotate(0deg); }
+  85%, 100% { transform: rotate(180deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-\[hourglass_3s_ease-in-out_infinite\] { animation: none !important; }
+}
