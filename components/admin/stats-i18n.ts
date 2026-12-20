@@ -25,6 +25,8 @@ const de = {
   templatesTitle: 'Antwortvorlagen bearbeiten',
   mail: 'Nachrichten',
   mailTitle: 'Nachrichten mit Kunden',
+  model3d: '3D-Modelle',
+  model3dTitle: '3D-Modelle auf den Produktseiten',
   refresh: 'Aktualisieren',
   logout: 'Abmelden',
   // Zeiträume
@@ -145,6 +147,22 @@ const de = {
   anonSub: 'Besucher ohne Zustimmung – einzelne Aufrufe, nicht einer Person zuordenbar.',
   noAnon: 'Keine anonymen Aufrufe.',
   more: (n: number) => `Weitere anzeigen (${n})`,
+  // Einzelner Besucher
+  searchVisitor: 'Besucher-ID, z. B. #3FA2C1',
+  search: 'Suchen',
+  fullHistory: 'Gesamten Verlauf anzeigen (alle Tage)',
+  historyTitle: (id: string) => `Verlauf von Besucher ${id}`,
+  historySub: 'Alle gespeicherten Seitenaufrufe dieses Besuchers (bis zu 13 Monate) – unabhängig vom gewählten Zeitraum.',
+  close: 'Schließen',
+  notFound: 'Kein Besucher mit dieser ID gefunden.',
+  invalidId: 'Bitte eine gültige Besucher-ID eingeben (mindestens 6 Zeichen, nur 0–9 und A–F).',
+  multipleMatches: (n: number) => `${n} Besucher passen zu dieser Kurz-ID.`,
+  firstVisit: 'Erster Besuch',
+  lastVisit: 'Letzter Besuch',
+  visitDays: 'Besuchstage',
+  partsSeen: 'Teile angesehen',
+  visitorTopParts: 'Am häufigsten angesehene Teile',
+  historyTruncated: 'Sehr viele Einträge – es werden nur die neuesten 5.000 angezeigt.',
 };
 
 export type StatsStrings = typeof de;
@@ -158,6 +176,8 @@ const pl: StatsStrings = {
   templatesTitle: 'Edycja szablonów odpowiedzi',
   mail: 'Wiadomości',
   mailTitle: 'Wiadomości od klientów',
+  model3d: 'Modele 3D',
+  model3dTitle: 'Modele 3D na stronach produktów',
   refresh: 'Odśwież',
   logout: 'Wyloguj',
   ranges: { 1: 'Dzisiaj', 7: '7 dni', 30: '30 dni', 90: '90 dni', 365: '1 rok' },
@@ -267,6 +287,21 @@ const pl: StatsStrings = {
   anonSub: 'Odwiedzający bez zgody – pojedyncze wyświetlenia, których nie da się przypisać do jednej osoby.',
   noAnon: 'Brak anonimowych wyświetleń.',
   more: (n: number) => `Pokaż więcej (${n})`,
+  searchVisitor: 'ID odwiedzającego, np. #3FA2C1',
+  search: 'Szukaj',
+  fullHistory: 'Pokaż całą historię (wszystkie dni)',
+  historyTitle: (id: string) => `Historia odwiedzającego ${id}`,
+  historySub: 'Wszystkie zapisane wyświetlenia tego odwiedzającego (do 13 miesięcy) – niezależnie od wybranego okresu.',
+  close: 'Zamknij',
+  notFound: 'Nie znaleziono odwiedzającego o tym ID.',
+  invalidId: 'Wpisz prawidłowe ID odwiedzającego (co najmniej 6 znaków, tylko 0–9 i A–F).',
+  multipleMatches: (n: number) => `${n} odwiedzających pasuje do tego krótkiego ID.`,
+  firstVisit: 'Pierwsza wizyta',
+  lastVisit: 'Ostatnia wizyta',
+  visitDays: 'Dni wizyt',
+  partsSeen: 'Obejrzane części',
+  visitorTopParts: 'Najczęściej oglądane części',
+  historyTruncated: 'Bardzo dużo wpisów – wyświetlanych jest tylko 5 000 najnowszych.',
 };
 
 export const STATS_STRINGS: Record<StatsLang, StatsStrings> = { de, pl };

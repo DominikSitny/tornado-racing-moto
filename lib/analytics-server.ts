@@ -112,21 +112,8 @@ export interface CatalogNames {
   parts: Record<string, string>;
 }
 
-/** Aufrufe der letzten `days` Tage (neueste zuerst) plus Klarnamen der Katalogeinträge. */
-export async function loadPageViews(days: number): Promise<{ views: PageView[]; names: CatalogNames; truncated: boolean }> {
-  const since = new Date(Date.now() - days * 86400_000).toISOString();
-  const LIMIT = 20000;
-  const [{ data, error }, categories] = await Promise.all([
-    adminDb()
-      .from('page_views')
-      .select('*')
-      .gte('created_at', since)
-      .order('created_at', { ascending: false })
-      .limit(LIMIT),
-    getAllCategoriesRaw(),
-  ]);
-  if (error) throw new Error(error.message);
-
+async function loadCatalogNames(): Promise<CatalogNames> {
+  const categories = await getAllCategoriesRaw();
   const names: CatalogNames = { categories: {}, models: {}, parts: {} };
   for (const c of categories) {
     names.categories[c.id] = c.name;
@@ -137,6 +124,51 @@ export async function loadPageViews(days: number): Promise<{ views: PageView[]; 
       }
     }
   }
+  return names;
+}
+
+/** Aufrufe der letzten `days` Tage (neueste zuerst) plus Klarnamen der Katalogeinträge. */
+export async function loadPageViews(days: number): Promise<{ views: PageView[]; names: CatalogNames; truncated: boolean }> {
+  const since = new Date(Date.now() - days * 86400_000).toISOString();
+  const LIMIT = 20000;
+  const [{ data, error }, names] = await Promise.all([
+    adminDb()
+      .from('page_views')
+      .select('*')
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(LIMIT),
+    loadCatalogNames(),
+  ]);
+  if (error) throw new Error(error.message);
+  const views = (data ?? []) as PageView[];
+  return { views, names, truncated: views.length >= LIMIT };
+}
+
+/**
+ * Gesamter gespeicherter Verlauf eines Besuchers (neueste zuerst).
+ * `query` ist die volle Kennung oder die Kurzform aus der Anfrage-E-Mail
+ * („#3FA2C1“ = die ersten 6 Hex-Zeichen). Bei der Kurzform können in seltenen
+ * Fällen mehrere Besucher passen – dann kommen alle zurück.
+ */
+export async function loadVisitorHistory(query: string): Promise<{ views: PageView[]; names: CatalogNames; truncated: boolean }> {
+  const q = query.trim().replace(/^#/, '').toLowerCase();
+  let request = adminDb().from('page_views').select('*');
+  if (UUID.test(q)) {
+    request = request.eq('visitor_id', q);
+  } else {
+    const hex = q.replace(/-/g, '');
+    if (!/^[0-9a-f]{6,32}$/.test(hex)) throw new Error('INVALID_VISITOR');
+    // UUIDs sortieren in Postgres wie ihre Hex-Schreibweise → Präfix als Bereich
+    const toUuid = (h: string) => `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    request = request.gte('visitor_id', toUuid(hex.padEnd(32, '0'))).lte('visitor_id', toUuid(hex.padEnd(32, 'f')));
+  }
+  const LIMIT = 5000;
+  const [{ data, error }, names] = await Promise.all([
+    request.order('created_at', { ascending: false }).limit(LIMIT),
+    loadCatalogNames(),
+  ]);
+  if (error) throw new Error(error.message);
   const views = (data ?? []) as PageView[];
   return { views, names, truncated: views.length >= LIMIT };
 }

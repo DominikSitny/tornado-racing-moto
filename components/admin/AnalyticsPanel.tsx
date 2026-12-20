@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Card, CardBody, Chip, Spinner, Switch } from '@nextui-org/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Card, CardBody, Chip, Input, Spinner, Switch } from '@nextui-org/react';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -12,9 +12,11 @@ import {
   MapPin,
   Monitor,
   Percent,
+  Search,
   Smartphone,
   Tablet,
   Users,
+  X,
 } from 'lucide-react';
 import { isTrackingDisabled, setTrackingDisabled, shortVisitorId } from '@/lib/analytics-client';
 import type { CatalogNames, PageView } from '@/lib/analytics-server';
@@ -222,6 +224,14 @@ export default function AnalyticsPanel({
   const [shownAnon, setShownAnon] = useState(30);
   const [excludeMe, setExcludeMe] = useState(false);
   const [showTable, setShowTable] = useState(false);
+  const [visitorQuery, setVisitorQuery] = useState('');
+  const [selectedVisitor, setSelectedVisitor] = useState<string | null>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
+  const openHistory = (query: string) => {
+    if (!query.trim()) return;
+    setSelectedVisitor(query.trim());
+    setTimeout(() => historyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
 
   useEffect(() => setExcludeMe(isTrackingDisabled()), []);
   useEffect(() => onLoadingChange?.(loading), [loading, onLoadingChange]);
@@ -604,14 +614,53 @@ export default function AnalyticsPanel({
                       <h3 className="text-lg font-bold text-secondary">{t.whoTitle}</h3>
                       <p className="text-sm text-gray-500">{t.whoSub}</p>
                     </div>
-                    <Switch size="sm" isSelected={onlyInquiries} onValueChange={setOnlyInquiries}>
-                      <span className="text-sm">{t.onlyInquiries}</span>
-                    </Switch>
+                    <div className="flex flex-col sm:items-end gap-2 shrink-0">
+                      <form
+                        className="flex gap-2"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          openHistory(visitorQuery);
+                        }}
+                      >
+                        <Input
+                          size="sm"
+                          className="w-56"
+                          placeholder={t.searchVisitor}
+                          value={visitorQuery}
+                          onValueChange={setVisitorQuery}
+                          startContent={<Search size={14} className="text-gray-400" />}
+                          isClearable
+                          onClear={() => setVisitorQuery('')}
+                        />
+                        <Button size="sm" color="primary" type="submit" isDisabled={!visitorQuery.trim()}>
+                          {t.search}
+                        </Button>
+                      </form>
+                      <Switch size="sm" isSelected={onlyInquiries} onValueChange={setOnlyInquiries}>
+                        <span className="text-sm">{t.onlyInquiries}</span>
+                      </Switch>
+                    </div>
+                  </div>
+                  <div ref={historyRef} className="scroll-mt-4">
+                    {selectedVisitor && (
+                      <VisitorHistory
+                        key={`${selectedVisitor}-${refreshKey}`}
+                        query={selectedVisitor}
+                        password={password}
+                        onClose={() => setSelectedVisitor(null)}
+                      />
+                    )}
                   </div>
                   {visitorList.length === 0 && <p className="text-gray-500 text-sm">{t.noVisitors}</p>}
                   <div className="space-y-3">
                     {visitorList.slice(0, shownVisitors).map((v) => (
-                      <VisitorCard key={v.id} visitor={v} names={data.names} countryName={stats.countryName} />
+                      <VisitorCard
+                        key={v.id}
+                        visitor={v}
+                        names={data.names}
+                        countryName={stats.countryName}
+                        onFullHistory={() => openHistory(v.id)}
+                      />
                     ))}
                   </div>
                   {visitorList.length > shownVisitors && (
@@ -724,10 +773,14 @@ function VisitorCard({
   visitor,
   names,
   countryName,
+  onFullHistory,
+  defaultOpen = false,
 }: {
   visitor: Visitor;
   names: CatalogNames;
   countryName: (c: string | null) => string;
+  onFullHistory?: () => void;
+  defaultOpen?: boolean;
 }) {
   const t = useStatsT();
   const first = visitor.views[0];
@@ -746,7 +799,7 @@ function VisitorCard({
   }
   const device = latest.device ? t.deviceNames[latest.device] ?? latest.device : null;
   return (
-    <details className="border rounded-lg bg-white group">
+    <details className="border rounded-lg bg-white group" open={defaultOpen || undefined}>
       <summary className="cursor-pointer list-none p-3 flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="font-mono font-bold text-secondary">{shortVisitorId(visitor.id)}</span>
         {visitor.inquiry && (
@@ -768,6 +821,11 @@ function VisitorCard({
         <span className="ml-auto text-xs text-primary hidden group-open:inline">{t.hideHistory}</span>
       </summary>
       <div className="px-3 pb-3 space-y-3">
+        {onFullHistory && (
+          <Button size="sm" variant="flat" color="primary" startContent={<Search size={14} />} onClick={onFullHistory}>
+            {t.fullHistory}
+          </Button>
+        )}
         {groups.map((g) => (
           <div key={g.date}>
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">{g.date}</p>
@@ -790,5 +848,99 @@ function VisitorCard({
         ))}
       </div>
     </details>
+  );
+}
+
+/** Gesamter gespeicherter Verlauf eines ausgewählten Besuchers – unabhängig vom Zeitraum oben. */
+function VisitorHistory({ query, password, onClose }: { query: string; password: string; onClose: () => void }) {
+  const t = useStatsT();
+  const [result, setResult] = useState<{ views: PageView[]; names: CatalogNames; truncated: boolean } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/analytics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password, visitor: query }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        if (res.ok) setResult(body);
+        else setError(body.error === 'INVALID_VISITOR' ? t.invalidId : body.error || t.httpError(res.status));
+      } catch {
+        if (!cancelled) setError(t.noConnection);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [query, password, t]);
+
+  const visitors = useMemo(() => (result ? groupVisitors(result.views) : []), [result]);
+  const countryName = useMemo(() => makeCountryName(t.locale, t.unknown), [t]);
+  const label = /^[0-9a-f-]{36}$/i.test(query) ? shortVisitorId(query) : '#' + query.replace(/^#/, '').toUpperCase();
+  const dateTime = (iso: string) =>
+    new Date(iso).toLocaleString(t.locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <div className="mb-6 rounded-lg border-2 border-primary/40 bg-primary-50/40 p-4">
+      <div className="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h4 className="font-bold text-secondary">{t.historyTitle(label)}</h4>
+          <p className="text-sm text-gray-500">{t.historySub}</p>
+        </div>
+        <Button size="sm" variant="light" isIconOnly aria-label={t.close} onClick={onClose}>
+          <X size={18} />
+        </Button>
+      </div>
+      {!result && !error && (
+        <div className="flex items-center gap-2 text-sm text-gray-500">
+          <Spinner size="sm" /> {t.loading}
+        </div>
+      )}
+      {error && <p className="text-sm text-danger-600">{error}</p>}
+      {result && visitors.length === 0 && <p className="text-sm text-gray-500">{t.notFound}</p>}
+      {result?.truncated && <p className="text-xs text-warning-700 mb-2">{t.historyTruncated}</p>}
+      {visitors.length > 1 && <p className="text-sm text-warning-700 mb-2">{t.multipleMatches(visitors.length)}</p>}
+      <div className="space-y-4">
+        {result &&
+          visitors.map((v) => {
+            const pageViews = v.views.filter((x) => x.kind === 'view');
+            const partViews = pageViews.filter((x) => x.part_id);
+            const days = new Set(v.views.map((x) => new Date(x.created_at).toDateString())).size;
+            const topParts = countBy(partViews, (x) => (x.part_id ? result.names.parts[x.part_id] ?? t.partDeleted : null));
+            const facts: [string, string][] = [
+              [t.firstVisit, dateTime(v.views[0].created_at)],
+              [t.lastVisit, dateTime(v.last)],
+              [t.visitDays, String(days)],
+              [t.kpiViews, String(pageViews.length)],
+              [t.partsSeen, String(partViews.length)],
+              [t.kpiInquiries, String(v.views.length - pageViews.length)],
+            ];
+            return (
+              <div key={v.id} className="space-y-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                  {facts.map(([k, val]) => (
+                    <div key={k} className="bg-white border rounded-md px-3 py-2">
+                      <p className="text-[11px] text-gray-500">{k}</p>
+                      <p className="font-semibold text-secondary tabular-nums">{val}</p>
+                    </div>
+                  ))}
+                </div>
+                {topParts.length > 0 && (
+                  <div className="bg-white border rounded-md p-3">
+                    <p className="text-sm font-semibold text-secondary mb-2">{t.visitorTopParts}</p>
+                    <BarList rows={topParts} unit={t.uViews} limit={5} />
+                  </div>
+                )}
+                <VisitorCard visitor={v} names={result.names} countryName={countryName} defaultOpen />
+              </div>
+            );
+          })}
+      </div>
+    </div>
   );
 }
