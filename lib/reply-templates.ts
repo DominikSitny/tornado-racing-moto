@@ -409,12 +409,156 @@ export const TEMPLATES: Record<TemplateId, TemplateDef> = {
 
 export const TEMPLATE_ORDER: TemplateId[] = ['confirm', 'offer', 'manufacture', 'questions', 'unavailable', 'payment', 'shipped', 'followup'];
 
+/* ---------- Im Admin geänderte Vorlagen ---------- */
+
+/** Geänderte Vorlage je Vorlage und Kundensprache (fehlt sie, gilt das Original von oben). */
+export type TemplateOverrides = Partial<Record<TemplateId, Partial<Record<ReplyLang, { subject: string; body: string }>>>>;
+
+export const isTemplateId = (x: unknown): x is TemplateId => typeof x === 'string' && (TEMPLATE_ORDER as string[]).includes(x);
+
+/** Platzhalter, die man in einer geänderten Vorlage benutzen kann: {anrede}, {teile} … */
+export const TOKENS = ['anrede', 'teile', 'datum', 'preis', 'versand', 'lieferzeit', 'zahlungsdaten', 'sendungsnummer', 'alternative', 'zusatz', 'pana', 'panu'] as const;
+export type Token = (typeof TOKENS)[number];
+
+const TOKEN_FIELD: Partial<Record<Token, ReplyField>> = {
+  teile: 'parts',
+  datum: 'date',
+  preis: 'price',
+  versand: 'shipping',
+  lieferzeit: 'delivery',
+  zahlungsdaten: 'payment',
+  sendungsnummer: 'tracking',
+  alternative: 'alternative',
+};
+const FIELD_TOKEN = Object.fromEntries(Object.entries(TOKEN_FIELD).map(([k, v]) => [v, k])) as Record<ReplyField, Token>;
+
+/** Welche Platzhalter eine Vorlage sinnvoll nutzen kann (für die Knöpfe im Editor). */
+export function tokensFor(id: TemplateId): Token[] {
+  return ['anrede', ...TEMPLATES[id].fields.map((f) => FIELD_TOKEN[f]), 'zusatz', 'pana', 'panu'];
+}
+
+/** Die Original-Vorlage als bearbeitbarer Text mit Platzhaltern. */
+export function templateAsText(id: TemplateId, lang: ReplyLang) {
+  const tpl = TEMPLATES[id];
+  const ctx: Ctx = {
+    greeting: '{anrede}',
+    partsList: '{teile}',
+    hasParts: true,
+    date: '{datum}',
+    dateShort: '{datum}',
+    v: (f) => `{${FIELD_TOKEN[f]}}`,
+    has: () => true,
+    note: '{zusatz}',
+    gen: '{pana}',
+    dat: '{panu}',
+  };
+  return { subject: tpl.subject[lang](ctx), body: markOptional(id, lang, tpl.body[lang](ctx)) };
+}
+
+/**
+ * Wo das Original je nach Angaben anders formuliert, die Stelle im bearbeitbaren Text
+ * als optionales Stück [ … ] markieren – damit liest sich der Text mit und ohne Angabe richtig.
+ */
+function markOptional(id: TemplateId, lang: ReplyLang, body: string) {
+  const L = <T,>(x: Record<ReplyLang, T>) => x[lang];
+  switch (id) {
+    case 'followup':
+      return body.replace(/ (vom|of|z dnia) \{datum\}/, ' [$1 {datum}]');
+    case 'questions': {
+      const phrase = L({ de: ' zu folgenden Teilen', en: ' about the following parts', pl: ' dotyczące następujących części' });
+      return body.replace(`${phrase}:\n{teile}`, `[${phrase}:\n{teile}]`);
+    }
+    case 'payment': {
+      const [plain, withOrder] = L({
+        de: ['Hiermit bestätigen wir', 'Hiermit bestätigen wir Ihren Auftrag'],
+        en: ['We hereby confirm', 'We hereby confirm your order'],
+        pl: ['Niniejszym potwierdzamy', 'Niniejszym potwierdzamy realizację zamówienia'],
+      });
+      return body.replace(`${plain}:\n{teile}`, `${withOrder}[:\n{teile}]`).replace(/ – ([^\n–]*\{lieferzeit\})/, '[ – $1]');
+    }
+    case 'unavailable': {
+      // Absatz mit Alternative + passender Schluss nur, wenn es eine Alternative gibt; sonst der Bedauern-Satz
+      const paras = body.split('\n\n');
+      const i = paras.findIndex((p) => p.includes('{alternative}'));
+      if (i < 0) return body;
+      const altClosing = paras.pop()!;
+      const noAltClosing = L({
+        de: 'Wir bedauern, Ihnen keine bessere Nachricht geben zu können, und helfen Ihnen gerne bei einer anderen Gelegenheit weiter.',
+        en: 'We are sorry not to have better news for you and would be glad to help you on another occasion.',
+        pl: 'Przykro nam, że nie mamy lepszych wiadomości, i chętnie pomożemy przy innej okazji.',
+      });
+      paras[i] = `[${paras[i]}\n\n${altClosing}]`;
+      return [...paras, noAltClosing].join('\n\n');
+    }
+    default:
+      return body;
+  }
+}
+
+/** Nur gültige Einträge übernehmen (Daten kommen vom Server bzw. aus dem Browser). */
+export function sanitizeOverrides(raw: unknown): TemplateOverrides {
+  const out: TemplateOverrides = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, byLang] of Object.entries(raw as Record<string, unknown>)) {
+    if (!isTemplateId(id) || !byLang || typeof byLang !== 'object') continue;
+    for (const lang of ['de', 'en', 'pl'] as ReplyLang[]) {
+      const t = (byLang as Record<string, unknown>)[lang] as { subject?: unknown; body?: unknown } | undefined;
+      if (t && typeof t.subject === 'string' && typeof t.body === 'string' && t.subject.trim() && t.body.trim()) {
+        (out[id] ??= {})[lang] = { subject: t.subject.slice(0, 300), body: t.body.slice(0, 10_000) };
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Platzhalter in einer geänderten Vorlage füllen. Leere freiwillige Angaben verschwinden sauber:
+ * – „[vom {datum}]“: Text in eckigen Klammern fällt weg, wenn ein Platzhalter darin leer ist
+ * – eine Zeile, die nur aus leeren Platzhaltern besteht oder nur noch „Bezeichnung:“ ist, fällt weg
+ * – steht davor „… folgende Teile:“, wird daraus ein Punkt bzw. der ganze Absatz fällt weg
+ */
+function fillTokens(src: string, value: (t: Token) => string) {
+  const isToken = (k: string) => (TOKENS as readonly string[]).includes(k);
+  const fill = (text: string) => text.replace(/\{(\w+)\}/g, (m, k: string) => (isToken(k) ? value(k as Token) : m));
+  // 1) optionale Stücke in eckigen Klammern (nur wenn ein Platzhalter darin steht; dürfen über mehrere Zeilen gehen)
+  const text = src.replace(/\r\n/g, '\n').replace(/\[([^[\]]*\{\w+\}[^[\]]*)\]/g, (m, inner: string, offset: number, all: string) => {
+    const keys = [...inner.matchAll(/\{(\w+)\}/g)].map((x) => x[1]).filter(isToken);
+    if (!keys.length) return m;
+    if (keys.every((k) => value(k as Token).trim())) return inner;
+    // „… Ihre Anfrage[ zu folgenden Teilen: …]“ am Zeilenende → Satz mit Punkt abschließen
+    const after = all[offset + m.length];
+    const before = all[offset - 1] ?? '';
+    return (after === undefined || after === '\n') && /[\p{L}\d]/u.test(before) ? '.' : '';
+  });
+  // 2) Zeile für Zeile füllen
+  const out: string[] = [];
+  for (const line of text.split('\n')) {
+    let hadEmpty = false;
+    for (const [, k] of line.matchAll(/\{(\w+)\}/g)) if (isToken(k) && !value(k as Token).trim()) hadEmpty = true;
+    const filled = fill(line)
+      .replace(/ {2,}/g, ' ')
+      .replace(/ +([.,:;!?])/g, '$1');
+    const empty = line.trim() !== '' && (!filled.trim() || (hadEmpty && /^[^:]{1,40}:\s*$/.test(filled)));
+    if (empty) {
+      const prev = out.length - 1;
+      if (prev >= 0 && out[prev].trimEnd().endsWith(':')) {
+        // eigener Absatz („Sie haben sich nach folgenden Teilen erkundigt:“) → ganz weg, sonst Punkt statt Doppelpunkt
+        if (prev === 0 || out[prev - 1].trim() === '') out.pop();
+        else out[prev] = out[prev].trimEnd().replace(/\s*:$/, '.');
+      }
+      continue;
+    }
+    out.push(filled);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 /** Baut Betreff und Text. `placeholder` liefert den Platzhalter für fehlende Angaben (in der Sprache der Admin-Oberfläche). */
 export function buildReply(
   id: TemplateId,
   input: ReplyInput,
   placeholder: (f: ReplyField) => string,
-  opts: { signature?: boolean } = {}
+  opts: { signature?: boolean; overrides?: TemplateOverrides } = {}
 ) {
   const tpl = TEMPLATES[id];
   const { date, dateShort } = formatDate(input.date, input.lang);
@@ -452,9 +596,29 @@ export function buildReply(
     gen: pl.gen,
     dat: pl.dat,
   };
-  const text = tpl.body[input.lang](ctx);
+
+  let subject: string;
+  let text: string;
+  const custom = opts.overrides?.[id]?.[input.lang];
+  if (custom) {
+    const value = (t: Token): string => {
+      if (t === 'anrede') return ctx.greeting;
+      if (t === 'zusatz') return ctx.note;
+      if (t === 'pana') return pl.gen;
+      if (t === 'panu') return pl.dat;
+      const f = TOKEN_FIELD[t]!;
+      // Pflichtangabe fehlt → Platzhalter in eckigen Klammern; freiwillige Angabe fehlt → weglassen
+      if (!values[f]) return tpl.required.includes(f) ? v(f) : '';
+      return f === 'date' && id === 'followup' ? dateShort : values[f];
+    };
+    subject = fillTokens(custom.subject, value).replace(/\s+/g, ' ').trim();
+    text = fillTokens(custom.body, value);
+  } else {
+    subject = tpl.subject[input.lang](ctx);
+    text = tpl.body[input.lang](ctx);
+  }
   const body = opts.signature === false ? text : `${text}\n\n${replySignature(input.lang, input.signer)}`;
   // nur Pflichtangaben als fehlend melden
   const missingRequired = [...missing].filter((f) => tpl.required.includes(f));
-  return { subject: tpl.subject[input.lang](ctx), body, missing: missingRequired };
+  return { subject, body, missing: missingRequired };
 }

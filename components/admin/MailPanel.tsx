@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Card, CardBody, Chip, Input, Spinner, Switch, Textarea } from '@nextui-org/react';
 import { ArrowLeft, Globe, Mail, Paperclip, PenSquare, Search, Send, Wand2 } from 'lucide-react';
-import { buildReply, replySignature, TEMPLATE_ORDER, type ReplyLang, type TemplateId } from '@/lib/reply-templates';
+import { replySignature, type ReplyLang, type TemplateOverrides } from '@/lib/reply-templates';
+import type { Category } from '@/lib/types';
+import ReplyAssistant from './ReplyAssistant';
 import type { MailMessage, MailThread } from '@/lib/mailbox';
 import type { StatsLang } from './stats-i18n';
 
@@ -28,8 +30,8 @@ const UI = {
     sentNoCopy: 'Gesendet. (Kopie im Ordner „Gesendet“ konnte nicht abgelegt werden.)',
     signature: 'Unterschrift anhängen',
     lang: 'Sprache der Antwort',
-    template: 'Vorlage einfügen',
-    templateHint: 'Fügt den Vorlagentext ein – Teile, Preise und Termine bitte im Text ergänzen.',
+    template: 'Vorlage',
+    templateHint: 'Antwort aus einer Vorlage zusammenstellen (Teile, Preis, Lieferzeit …)',
     website: 'Website-Anfrage',
     you: 'Wir',
     attachments: 'Anhänge',
@@ -44,17 +46,6 @@ const UI = {
       'So schaltest du IMAP bei wp.pl ein: im Browser bei poczta.wp.pl anmelden → Ustawienia (Einstellungen) → Konto → „Programy pocztowe“ / „POP3, IMAP i SMTP“ einschalten → speichern. Danach oben auf „Aktualisieren“.',
     emptyThread: 'Noch keine Nachrichten.',
     confirmLeave: 'Die angefangene Nachricht geht verloren. Trotzdem wechseln?',
-    templates: {
-      confirm: 'Anfrage erhalten',
-      offer: 'Angebot',
-      manufacture: 'Wird gefertigt',
-      questions: 'Rückfragen',
-      unavailable: 'Nicht lieferbar',
-      payment: 'Zahlungsdaten',
-      shipped: 'Versandt',
-      followup: 'Nachfassen',
-    } as Record<TemplateId, string>,
-    placeholder: (f: string) => ({ parts: 'Teil', date: 'Datum', price: 'Preis', shipping: 'Versand', delivery: 'Lieferzeit', payment: 'Bankverbindung', tracking: 'Sendungsnummer', alternative: 'Alternative' })[f] ?? f,
   },
   pl: {
     search: 'Szukaj …',
@@ -71,8 +62,8 @@ const UI = {
     sentNoCopy: 'Wysłano. (Nie udało się zapisać kopii w folderze „Wysłane”.)',
     signature: 'Dołącz podpis',
     lang: 'Język odpowiedzi',
-    template: 'Wstaw szablon',
-    templateHint: 'Wstawia tekst szablonu – części, ceny i terminy prosimy uzupełnić w tekście.',
+    template: 'Szablon',
+    templateHint: 'Złóż odpowiedź z szablonu (części, cena, czas dostawy …)',
     website: 'Zapytanie ze strony',
     you: 'My',
     attachments: 'Załączniki',
@@ -87,17 +78,6 @@ const UI = {
       'Jak włączyć IMAP w wp.pl: zaloguj się na poczta.wp.pl → Ustawienia → Konto → włącz „Programy pocztowe” / „POP3, IMAP i SMTP” → zapisz. Potem kliknij u góry „Odśwież”.',
     emptyThread: 'Brak wiadomości.',
     confirmLeave: 'Rozpoczęta wiadomość zostanie utracona. Czy mimo to przejść dalej?',
-    templates: {
-      confirm: 'Potwierdzenie',
-      offer: 'Oferta',
-      manufacture: 'Wykonanie',
-      questions: 'Pytania',
-      unavailable: 'Niedostępne',
-      payment: 'Dane do płatności',
-      shipped: 'Wysłane',
-      followup: 'Przypomnienie',
-    },
-    placeholder: (f: string) => ({ parts: 'Część', date: 'Data', price: 'Cena', shipping: 'Wysyłka', delivery: 'Czas dostawy', payment: 'Numer konta', tracking: 'Numer przesyłki', alternative: 'Alternatywa' })[f] ?? f,
   },
 };
 
@@ -129,9 +109,13 @@ export default function MailPanel({
   lang,
   refreshKey = 0,
   onLoadingChange,
+  categories,
+  overrides,
 }: {
   password: string;
   lang: StatsLang;
+  categories: Category[];
+  overrides: TemplateOverrides;
   refreshKey?: number;
   onLoadingChange?: (loading: boolean) => void;
 }) {
@@ -154,6 +138,7 @@ export default function MailPanel({
   const [withSignature, setWithSignature] = useState(true);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const api = useCallback(
@@ -257,30 +242,13 @@ export default function MailPanel({
 
   const signer = () => (typeof window !== 'undefined' && localStorage.getItem(SIGNER_KEY)) || 'Piotr Sitny';
 
-  const insertTemplate = (id: TemplateId) => {
-    const name = activeThread?.name ?? '';
-    const r = buildReply(
-      id,
-      {
-        lang: replyLang,
-        salutation: 'none',
-        customerName: name,
-        parts: [],
-        date: '',
-        price: '',
-        shipping: '',
-        delivery: '',
-        payment: (typeof window !== 'undefined' && localStorage.getItem('admin-reply-payment')) || '',
-        tracking: '',
-        alternative: '',
-        note: '',
-        signer: signer(),
-      },
-      t.placeholder,
-      { signature: false }
-    );
-    setText((cur) => (cur.trim() ? `${cur.trimEnd()}\n\n${r.body}` : r.body));
-    if (!subject.trim()) setSubject(r.subject);
+  /** Text aus dem Vorlagen-Assistenten übernehmen */
+  const insertFromTemplate = (tplSubject: string, body: string, lang: ReplyLang) => {
+    setReplyLang(lang);
+    setText((cur) => (cur.trim() ? `${cur.trimEnd()}\n\n${body}` : body));
+    // Bei einem bestehenden Gespräch bleibt „Re: …“ als Betreff, damit die Antwort im Verlauf des Kunden landet
+    if (!subject.trim() || active === 'new') setSubject(tplSubject);
+    setAssistantOpen(false);
   };
 
   const send = async () => {
@@ -459,22 +427,17 @@ export default function MailPanel({
                         {l === 'de' ? '🇩🇪' : l === 'en' ? '🇬🇧' : '🇵🇱'} {l.toUpperCase()}
                       </Button>
                     ))}
-                    <span className="text-xs text-gray-500 ml-2 flex items-center gap-1">
-                      <Wand2 size={12} /> {t.template}:
-                    </span>
-                    <select
-                      className="text-xs border rounded-md px-2 h-7 bg-white"
-                      value=""
+                    <Button
+                      size="sm"
+                      color="primary"
+                      variant="flat"
+                      className="ml-auto h-7"
                       title={t.templateHint}
-                      onChange={(e) => e.target.value && insertTemplate(e.target.value as TemplateId)}
+                      startContent={<Wand2 size={14} />}
+                      onClick={() => setAssistantOpen(true)}
                     >
-                      <option value="">—</option>
-                      {TEMPLATE_ORDER.map((id) => (
-                        <option key={id} value={id}>
-                          {t.templates[id]}
-                        </option>
-                      ))}
-                    </select>
+                      {t.template}
+                    </Button>
                   </div>
                   <Input size="sm" label={t.subject} value={subject} onValueChange={setSubject} />
                   <Textarea placeholder={t.message} value={text} onValueChange={setText} minRows={4} maxRows={12} />
@@ -493,6 +456,18 @@ export default function MailPanel({
           </div>
         </div>
       </Card>
+
+      {assistantOpen && (
+        <ReplyAssistant
+          categories={categories}
+          lang={lang}
+          initialReplyLang={replyLang}
+          initialName={activeThread?.name ?? ''}
+          overrides={overrides}
+          onClose={() => setAssistantOpen(false)}
+          onInsert={insertFromTemplate}
+        />
+      )}
     </div>
   );
 }

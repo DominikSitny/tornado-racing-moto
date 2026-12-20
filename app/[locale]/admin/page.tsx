@@ -43,7 +43,8 @@ import {
 import Image from 'next/image';
 import PartImage from '@/components/PartImage';
 import AnalyticsPanel, { StatsLangSwitch } from '@/components/admin/AnalyticsPanel';
-import ReplyPanel from '@/components/admin/ReplyPanel';
+import TemplateEditor from '@/components/admin/TemplateEditor';
+import type { TemplateOverrides } from '@/lib/reply-templates';
 import MailPanel from '@/components/admin/MailPanel';
 import PartDisplaySwitches, { useDisplaySettings } from '@/components/admin/PartDisplaySwitches';
 import { partModelSpec } from '@/lib/part-models/spec';
@@ -73,7 +74,10 @@ const sameText = (a: string, b: string) => a.trim().toLocaleLowerCase('de') === 
 
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [section, setSection] = useState<'catalog' | 'stats' | 'replies' | 'mail'>('catalog');
+  const [section, setSection] = useState<'catalog' | 'stats' | 'templates' | 'mail'>('catalog');
+  // Im Tab „Vorlagen“ geänderte Antworttexte (benutzt im Tab „Nachrichten“)
+  const [templateOverrides, setTemplateOverrides] = useState<TemplateOverrides>({});
+  const [templatesLoadError, setTemplatesLoadError] = useState(false);
   const [mailRefresh, setMailRefresh] = useState(0);
   const [mailLoading, setMailLoading] = useState(false);
   const [statsRefresh, setStatsRefresh] = useState(0);
@@ -168,6 +172,23 @@ export default function AdminPage() {
     }
   };
 
+  const loadTemplateOverrides = async (pwd: string) => {
+    try {
+      const res = await fetch('/api/reply-templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pwd }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setTemplateOverrides(data.templates ?? {});
+      setTemplatesLoadError(false);
+    } catch {
+      // ohne gespeicherte Änderungen gelten die Original-Vorlagen
+      setTemplatesLoadError(true);
+    }
+  };
+
   const verifyAndLoad = async (pwd: string) => {
     try {
       const response = await fetch('/api/catalog', {
@@ -185,6 +206,7 @@ export default function AdminPage() {
       }
 
       await loadCatalog();
+      loadTemplateOverrides(pwd);
       setIsAuthenticated(true);
       sessionStorage.setItem('admin-password', pwd);
     } catch {
@@ -720,7 +742,7 @@ export default function AdminPage() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h1 className="text-2xl font-bold text-secondary flex items-center gap-2">
-                {section === 'stats' ? st.title : section === 'replies' ? st.repliesTitle : section === 'mail' ? st.mailTitle : 'Katalog-Verwaltung'}
+                {section === 'stats' ? st.title : section === 'templates' ? st.templatesTitle : section === 'mail' ? st.mailTitle : 'Katalog-Verwaltung'}
                 {section === 'catalog' && (
                   <Chip size="sm" color="primary" variant="flat" startContent={<Globe size={12} />}>
                     DE / EN / PL
@@ -766,17 +788,6 @@ export default function AdminPage() {
                 <Button
                   size="sm"
                   role="tab"
-                  aria-selected={section === 'replies'}
-                  variant={section === 'replies' ? 'solid' : 'light'}
-                  color={section === 'replies' ? 'primary' : 'default'}
-                  startContent={<MessageSquareText size={16} />}
-                  onClick={() => setSection('replies')}
-                >
-                  {st.replies}
-                </Button>
-                <Button
-                  size="sm"
-                  role="tab"
                   aria-selected={section === 'mail'}
                   variant={section === 'mail' ? 'solid' : 'light'}
                   color={section === 'mail' ? 'primary' : 'default'}
@@ -784,6 +795,17 @@ export default function AdminPage() {
                   onClick={() => setSection('mail')}
                 >
                   {st.mail}
+                </Button>
+                <Button
+                  size="sm"
+                  role="tab"
+                  aria-selected={section === 'templates'}
+                  variant={section === 'templates' ? 'solid' : 'light'}
+                  color={section === 'templates' ? 'primary' : 'default'}
+                  startContent={<MessageSquareText size={16} />}
+                  onClick={() => setSection('templates')}
+                >
+                  {st.templates}
                 </Button>
               </div>
               {section !== 'catalog' && <StatsLangSwitch lang={statsLang} onChange={changeStatsLang} />}
@@ -818,11 +840,24 @@ export default function AdminPage() {
 
       {section === 'mail' ? (
         <main className="container mx-auto px-4 py-6">
-          <MailPanel password={password} lang={statsLang} refreshKey={mailRefresh} onLoadingChange={setMailLoading} />
+          <MailPanel
+            password={password}
+            lang={statsLang}
+            refreshKey={mailRefresh}
+            onLoadingChange={setMailLoading}
+            categories={categories}
+            overrides={templateOverrides}
+          />
         </main>
-      ) : section === 'replies' ? (
+      ) : section === 'templates' ? (
         <main className="container mx-auto px-4 py-8">
-          <ReplyPanel categories={categories} lang={statsLang} />
+          <TemplateEditor
+            password={password}
+            lang={statsLang}
+            overrides={templateOverrides}
+            loadError={templatesLoadError}
+            onSaved={setTemplateOverrides}
+          />
         </main>
       ) : section === 'stats' ? (
         <main className="container mx-auto px-4 py-8">
