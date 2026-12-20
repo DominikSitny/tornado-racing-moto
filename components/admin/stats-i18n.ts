@@ -25,8 +25,6 @@ const de = {
   repliesTitle: 'Kundenantworten',
   mail: 'Nachrichten',
   mailTitle: 'Nachrichten mit Kunden',
-  model3d: '3D-Modelle',
-  model3dTitle: '3D-Modelle auf den Produktseiten',
   refresh: 'Aktualisieren',
   logout: 'Abmelden',
   // Zeiträume
@@ -160,8 +158,6 @@ const pl: StatsStrings = {
   repliesTitle: 'Odpowiedzi dla klientów',
   mail: 'Wiadomości',
   mailTitle: 'Wiadomości od klientów',
-  model3d: 'Modele 3D',
-  model3dTitle: 'Modele 3D na stronach produktów',
   refresh: 'Odśwież',
   logout: 'Wyloguj',
   ranges: { 1: 'Dzisiaj', 7: '7 dni', 30: '30 dni', 90: '90 dni', 365: '1 rok' },

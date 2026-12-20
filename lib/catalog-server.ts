@@ -1,5 +1,6 @@
 import { getAllCategoriesFromDb } from '@/lib/supabase-data';
 import { Locale } from '@/lib/types';
+import { applyPhotoSettings } from '@/lib/model3d-settings';
 
 export { SITE_URL as BASE_URL } from '@/lib/site';
 
@@ -17,7 +18,8 @@ export const toLocale = (value: string): Locale => (LOCALES.includes(value as Lo
 
 /** Loads the localized catalog on the server, so the HTML already contains all content. */
 export async function loadCatalog(locale: string) {
-  return getAllCategoriesFromDb(toLocale(locale));
+  // im Admin ausgeblendete Fotos werden entfernt → „Foto folgt in Kürze“
+  return applyPhotoSettings(await getAllCategoriesFromDb(toLocale(locale)));
 }
 
 export async function findCategory(locale: string, categoryId: string) {

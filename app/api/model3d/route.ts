@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { verifyAdminPassword } from '@/lib/supabase-data';
-import { getHidden3d, setShown3d } from '@/lib/model3d-settings';
+import { getDisplaySettings, setShown, type DisplaySettings } from '@/lib/model3d-settings';
 
-/** Admin → 3D-Modelle: welche Teile ihr 3D-Modell zeigen (nur mit Admin-Passwort). */
+const out = (v: DisplaySettings) => ({ hidden: [...v.hidden3d], hiddenPhotos: [...v.hiddenPhotos] });
+
+/** Admin → Fotos & 3D: welche Teile Foto bzw. 3D-Modell zeigen (nur mit Admin-Passwort). */
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
@@ -20,11 +22,11 @@ export async function POST(request: NextRequest) {
     if (body.action === 'set') {
       const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === 'string' && x.length < 200).slice(0, 1000) : [];
       if (!ids.length) return NextResponse.json({ error: 'Keine Teile angegeben' }, { status: 400 });
-      const hidden = await setShown3d(ids, body.show === true);
-      revalidatePath('/[locale]/categories/[categoryId]/[modelId]/[partId]', 'page');
-      return NextResponse.json({ hidden: [...hidden] });
+      const value = await setShown(body.kind === 'photo' ? 'photo' : '3d', ids, body.show === true);
+      revalidatePath('/[locale]', 'layout');
+      return NextResponse.json(out(value));
     }
-    return NextResponse.json({ hidden: [...(await getHidden3d())] });
+    return NextResponse.json(out(await getDisplaySettings()));
   } catch (e) {
     console.error('model3d', e instanceof Error ? e.message : e);
     return NextResponse.json({ error: 'Die Einstellung konnte nicht gespeichert werden. Bitte erneut versuchen.' }, { status: 500 });

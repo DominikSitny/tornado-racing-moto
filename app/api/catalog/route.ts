@@ -1,3 +1,4 @@
+import { applyPhotoSettings } from '@/lib/model3d-settings';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   getAllCategoriesFromDb,
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Für Frontend: Lokalisierte Daten
-    const categories = await getAllCategoriesFromDb(locale);
+    const categories = await applyPhotoSettings(await getAllCategoriesFromDb(locale));
     return NextResponse.json({ categories });
   } catch (error) {
     console.error('Error:', error);

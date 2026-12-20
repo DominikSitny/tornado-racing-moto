@@ -39,14 +39,14 @@ import {
   LayoutGrid,
   MessageSquareText,
   Inbox,
-  Box,
 } from 'lucide-react';
 import Image from 'next/image';
 import PartImage from '@/components/PartImage';
 import AnalyticsPanel, { StatsLangSwitch } from '@/components/admin/AnalyticsPanel';
 import ReplyPanel from '@/components/admin/ReplyPanel';
 import MailPanel from '@/components/admin/MailPanel';
-import Model3DPanel from '@/components/admin/Model3DPanel';
+import PartDisplaySwitches, { useDisplaySettings } from '@/components/admin/PartDisplaySwitches';
+import { partModelSpec } from '@/lib/part-models/spec';
 import { STATS_LANG_KEY, STATS_STRINGS, type StatsLang } from '@/components/admin/stats-i18n';
 import { prepareImage, UnsupportedImageError, MIN_RECOMMENDED_EDGE } from '@/lib/prepare-image';
 import { Category, Model, Part } from '@/lib/types';
@@ -73,7 +73,7 @@ const sameText = (a: string, b: string) => a.trim().toLocaleLowerCase('de') === 
 
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [section, setSection] = useState<'catalog' | 'stats' | 'replies' | 'mail' | 'model3d'>('catalog');
+  const [section, setSection] = useState<'catalog' | 'stats' | 'replies' | 'mail'>('catalog');
   const [mailRefresh, setMailRefresh] = useState(0);
   const [mailLoading, setMailLoading] = useState(false);
   const [statsRefresh, setStatsRefresh] = useState(0);
@@ -91,6 +91,8 @@ export default function AdminPage() {
   // Im Statistik-Bereich folgen Titel und Knöpfe oben der gewählten Sprache
   const st = STATS_STRINGS[section === 'catalog' ? 'de' : statsLang];
   const [password, setPassword] = useState('');
+  // Foto/3D-Schalter der Teile (erst nach dem Login laden)
+  const display = useDisplaySettings(isAuthenticated ? password : '');
   const [loginError, setLoginError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -718,7 +720,7 @@ export default function AdminPage() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h1 className="text-2xl font-bold text-secondary flex items-center gap-2">
-                {section === 'stats' ? st.title : section === 'replies' ? st.repliesTitle : section === 'mail' ? st.mailTitle : section === 'model3d' ? st.model3dTitle : 'Katalog-Verwaltung'}
+                {section === 'stats' ? st.title : section === 'replies' ? st.repliesTitle : section === 'mail' ? st.mailTitle : 'Katalog-Verwaltung'}
                 {section === 'catalog' && (
                   <Chip size="sm" color="primary" variant="flat" startContent={<Globe size={12} />}>
                     DE / EN / PL
@@ -783,17 +785,6 @@ export default function AdminPage() {
                 >
                   {st.mail}
                 </Button>
-                <Button
-                  size="sm"
-                  role="tab"
-                  aria-selected={section === 'model3d'}
-                  variant={section === 'model3d' ? 'solid' : 'light'}
-                  color={section === 'model3d' ? 'primary' : 'default'}
-                  startContent={<Box size={16} />}
-                  onClick={() => setSection('model3d')}
-                >
-                  {st.model3d}
-                </Button>
               </div>
               {section !== 'catalog' && <StatsLangSwitch lang={statsLang} onChange={changeStatsLang} />}
               <Button
@@ -825,11 +816,7 @@ export default function AdminPage() {
         </div>
       </header>
 
-      {section === 'model3d' ? (
-        <main className="container mx-auto px-4 py-8">
-          <Model3DPanel categories={categories} password={password} lang={statsLang} />
-        </main>
-      ) : section === 'mail' ? (
+      {section === 'mail' ? (
         <main className="container mx-auto px-4 py-6">
           <MailPanel password={password} lang={statsLang} refreshKey={mailRefresh} onLoadingChange={setMailLoading} />
         </main>
@@ -862,9 +849,16 @@ export default function AdminPage() {
           </Button>
         </div>
 
+        {viewMode === 'parts' && (
+          <p className="-mt-3 mb-5 text-sm text-gray-500">
+            Pro Teil: <b>Foto</b> aus = Kunden sehen „Foto folgt in Kürze“. <b>3D-Modell</b> aus = kein Knopf „3D-Modell ansehen“. Änderungen sind nach etwa einer halben Minute auf der Seite sichtbar.
+          </p>
+        )}
+        {display.error && <p className="mb-4 text-sm text-danger">{display.error}</p>}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 [&>*]:min-w-0">
           {getCurrentItems().map((item) => (
-            <Card key={item.id} className={`border-none shadow-md hover:shadow-lg transition-shadow w-full overflow-hidden ${viewMode === 'parts' ? 'h-[320px]' : 'h-[180px]'}`}>
+            <Card key={item.id} className={`border-none shadow-md hover:shadow-lg transition-shadow w-full overflow-hidden ${viewMode === 'parts' ? 'h-[370px]' : 'h-[180px]'}`}>
               <CardBody className="p-4 flex flex-col h-full">
                 {viewMode === 'parts' && (
                   <PartImage
@@ -903,6 +897,15 @@ export default function AdminPage() {
                   </div>
                 </div>
                 <p className="text-gray-600 text-sm line-clamp-2 flex-grow">{item.description}</p>
+                {viewMode === 'parts' && selectedModel && (
+                  <PartDisplaySwitches
+                    id={item.id}
+                    name={(item as Part).name}
+                    hasImage={!!(item as Part).image}
+                    spec={partModelSpec(selectedModel.id, item as Part)}
+                    settings={display}
+                  />
+                )}
                 <div className="mt-auto pt-2">
                   {viewMode === 'categories' && (
                     <Button size="sm" variant="flat" color="primary" endContent={<ChevronRight size={16} />} onClick={() => goToModels(item as Category)}>
