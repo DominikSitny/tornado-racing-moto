@@ -39,12 +39,14 @@ import {
   LayoutGrid,
   MessageSquareText,
   Inbox,
+  Box,
 } from 'lucide-react';
 import Image from 'next/image';
 import PartImage from '@/components/PartImage';
 import AnalyticsPanel, { StatsLangSwitch } from '@/components/admin/AnalyticsPanel';
 import ReplyPanel from '@/components/admin/ReplyPanel';
 import MailPanel from '@/components/admin/MailPanel';
+import Model3DPanel from '@/components/admin/Model3DPanel';
 import { STATS_LANG_KEY, STATS_STRINGS, type StatsLang } from '@/components/admin/stats-i18n';
 import { prepareImage, UnsupportedImageError, MIN_RECOMMENDED_EDGE } from '@/lib/prepare-image';
 import { Category, Model, Part } from '@/lib/types';
@@ -71,7 +73,7 @@ const sameText = (a: string, b: string) => a.trim().toLocaleLowerCase('de') === 
 
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [section, setSection] = useState<'catalog' | 'stats' | 'replies' | 'mail'>('catalog');
+  const [section, setSection] = useState<'catalog' | 'stats' | 'replies' | 'mail' | 'model3d'>('catalog');
   const [mailRefresh, setMailRefresh] = useState(0);
   const [mailLoading, setMailLoading] = useState(false);
   const [statsRefresh, setStatsRefresh] = useState(0);
@@ -716,7 +718,7 @@ export default function AdminPage() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h1 className="text-2xl font-bold text-secondary flex items-center gap-2">
-                {section === 'stats' ? st.title : section === 'replies' ? st.repliesTitle : section === 'mail' ? st.mailTitle : 'Katalog-Verwaltung'}
+                {section === 'stats' ? st.title : section === 'replies' ? st.repliesTitle : section === 'mail' ? st.mailTitle : section === 'model3d' ? st.model3dTitle : 'Katalog-Verwaltung'}
                 {section === 'catalog' && (
                   <Chip size="sm" color="primary" variant="flat" startContent={<Globe size={12} />}>
                     DE / EN / PL
@@ -781,6 +783,17 @@ export default function AdminPage() {
                 >
                   {st.mail}
                 </Button>
+                <Button
+                  size="sm"
+                  role="tab"
+                  aria-selected={section === 'model3d'}
+                  variant={section === 'model3d' ? 'solid' : 'light'}
+                  color={section === 'model3d' ? 'primary' : 'default'}
+                  startContent={<Box size={16} />}
+                  onClick={() => setSection('model3d')}
+                >
+                  {st.model3d}
+                </Button>
               </div>
               {section !== 'catalog' && <StatsLangSwitch lang={statsLang} onChange={changeStatsLang} />}
               <Button
@@ -812,7 +825,11 @@ export default function AdminPage() {
         </div>
       </header>
 
-      {section === 'mail' ? (
+      {section === 'model3d' ? (
+        <main className="container mx-auto px-4 py-8">
+          <Model3DPanel categories={categories} password={password} lang={statsLang} />
+        </main>
+      ) : section === 'mail' ? (
         <main className="container mx-auto px-4 py-6">
           <MailPanel password={password} lang={statsLang} refreshKey={mailRefresh} onLoadingChange={setMailLoading} />
         </main>

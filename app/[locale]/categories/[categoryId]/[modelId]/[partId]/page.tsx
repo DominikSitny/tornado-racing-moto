@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import PartView from '@/components/views/PartView';
 import { BASE_URL, findCategory, jsonLd } from '@/lib/catalog-server';
 import { partModelSpec } from '@/lib/part-models/spec';
+import { getHidden3d } from '@/lib/model3d-settings';
 
 export default async function PartPage({
   params,
@@ -18,7 +19,8 @@ export default async function PartPage({
   // 3D-Modell aus den deutschen Katalogdaten ableiten (Maße stehen dort am verlässlichsten)
   const dePart =
     locale === 'de' ? part : (await findCategory('de', categoryId))?.models.find((m) => m.id === modelId)?.parts.find((p) => p.id === partId);
-  const model3d = partModelSpec(model.id, dePart ?? part);
+  // im Admin unter „3D-Modelle“ ausgeschaltete Teile zeigen kein 3D-Modell
+  const model3d = (await getHidden3d()).has(part.id) ? null : partModelSpec(model.id, dePart ?? part);
   const tNav = await getTranslations({ locale, namespace: 'navigation' });
   const modelName = `${model.brand} ${model.designation}`.trim();
   const base = `${BASE_URL}/${locale}`;

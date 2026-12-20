@@ -72,7 +72,7 @@ export default function PartView({
                 sizes="(min-width: 1024px) 58vw, 100vw"
                 className="aspect-[4/3] w-full"
               />
-              {model3d && <Part3DPanel spec={model3d} finderKey={part3d} />}
+              {model3d && <Part3DPanel spec={model3d} name={part.name} finderKey={part3d} />}
             </div>
 
             <div className="lg:col-span-5 flex flex-col">

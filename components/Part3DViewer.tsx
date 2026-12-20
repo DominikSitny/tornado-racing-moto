@@ -68,7 +68,10 @@ export default function Part3DViewer({ spec, texts }: { spec: ModelSpec; texts: 
       const b = new THREE.Box3().setFromObject(obj);
       const center = b.getCenter(new THREE.Vector3());
       const radius = b.getBoundingSphere(new THREE.Sphere()).radius;
-      const dist = (radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 0.78;
+      // engeren Blickwinkel nehmen (im Hochformat ist das der waagrechte), damit nichts angeschnitten wird
+      const halfV = THREE.MathUtils.degToRad(camera.fov / 2);
+      const half = Math.min(halfV, Math.atan(Math.tan(halfV) * camera.aspect));
+      const dist = (radius / Math.sin(half)) * (half < halfV ? 0.98 : 0.78);
       // Lichter und weicher Bodenschatten passend zur Teilegröße
       sun.position.copy(center).add(new THREE.Vector3(0.6, 1.4, 0.8).multiplyScalar(radius * 2));
       sun.target.position.copy(center);

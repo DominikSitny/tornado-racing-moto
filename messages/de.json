@@ -65,6 +65,8 @@
     "finderCta": "3D-Teilefinder öffnen",
     "model3d": "3D-Modell",
     "model3dHint": "Ziehen zum Drehen",
+    "model3dOpen": "3D-Modell ansehen",
+    "model3dClose": "Schließen",
     "model3dLoading": "3D-Modell wird geladen …",
     "model3dFailed": "3D-Modell nicht verfügbar",
     "model3dWhole": "Im ganzen Motorrad ansehen"

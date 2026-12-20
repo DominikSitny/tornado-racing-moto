@@ -65,6 +65,8 @@
     "finderCta": "Otwórz wyszukiwarkę 3D",
     "model3d": "Model 3D",
     "model3dHint": "Przeciągnij, aby obrócić",
+    "model3dOpen": "Zobacz model 3D",
+    "model3dClose": "Zamknij",
     "model3dLoading": "Ładowanie modelu 3D …",
     "model3dFailed": "Model 3D niedostępny",
     "model3dWhole": "Zobacz w całym motocyklu"

@@ -65,6 +65,8 @@
     "finderCta": "Open 3D part finder",
     "model3d": "3D model",
     "model3dHint": "Drag to rotate",
+    "model3dOpen": "View 3D model",
+    "model3dClose": "Close",
     "model3dLoading": "Loading 3D model …",
     "model3dFailed": "3D model not available",
     "model3dWhole": "View in the complete bike"
