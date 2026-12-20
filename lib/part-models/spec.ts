@@ -43,6 +43,16 @@ const ENGINES: Record<string, Partial<EngineDefaults>> = {
   'gilera-saturno': { bore: 92, cylinders: 1, dohc: true },
 };
 
+/**
+ * Teile mit eigenem, fertig modelliertem 3D-Modell (Meter, +Y oben) – haben Vorrang vor dem gebauten Modell.
+ * Neue Datei: nach public/models/teile/ legen und hier die Teile-ID eintragen.
+ */
+const PART_FILES: Record<string, string> = {
+  '2-3-tornado-nockenwelle-s25-2': '/models/teile/nockenwelle-gm250.glb',
+  '2-5-ventilfedern-tornado': '/models/teile/ventilfedern-gm250.glb',
+  '3-13-ventilschaftdichtungen-5-6-mm': '/models/teile/ventilschaftdichtung-jawa.glb',
+};
+
 const num = (s: string) => parseFloat(s.replace(',', '.'));
 const allNums = (s: string) => [...s.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => num(m[0]));
 const pick = (re: RegExp, s: string) => {
@@ -63,6 +73,8 @@ const ENGINE_NODES = [
 ];
 
 export function partModelSpec(modelId: string, part: { id: string; name: string; description?: string }): ModelSpec | null {
+  const file = PART_FILES[part.id];
+  if (file) return { kind: 'file', url: file };
   const e: EngineDefaults = { ...BASE, ...ENGINES[modelId] };
   const id = part.id.toLowerCase();
   const name = part.name.toLowerCase();

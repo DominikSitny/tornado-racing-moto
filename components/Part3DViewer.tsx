@@ -10,7 +10,7 @@ import { FINDER_MODEL_URL } from '@/lib/part-finder-3d';
 import { buildModel } from '@/lib/part-models/build';
 import type { ModelSpec } from '@/lib/part-models/types';
 
-/** Zeigt ein Teil freigestellt und langsam drehend – gebaut aus Maßen oder aus dem GM-500-Blender-Modell. */
+/** Zeigt ein Teil freigestellt und langsam drehend – gebaut aus Maßen, aus dem GM-500-Blender-Modell oder als eigene 3D-Datei. */
 export default function Part3DViewer({ spec, texts }: { spec: ModelSpec; texts: { loading: string; failed: string } }) {
   const ref = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -114,9 +114,10 @@ export default function Part3DViewer({ spec, texts }: { spec: ModelSpec; texts: 
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
       loader.load(
-        FINDER_MODEL_URL,
+        spec.kind === 'file' ? spec.url : FINDER_MODEL_URL,
         (gltf) => {
           if (disposed) return;
+          if (spec.kind === 'file') return show(gltf.scene); // eigenes Modell des Teils: komplett zeigen
           gltf.scene.updateMatrixWorld(true);
           const g = new THREE.Group();
           for (const n of spec.nodes) {

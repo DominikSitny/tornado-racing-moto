@@ -52,4 +52,6 @@ export type Item =
 export type ModelSpec =
   | { kind: 'proc'; items: Item[] }
   /** Teile aus dem Blender-Modell des GM 500 (Motor, Zylinderkopf, Zylinder …) */
-  | { kind: 'glb'; nodes: string[] };
+  | { kind: 'glb'; nodes: string[] }
+  /** eigenes, fertig modelliertes 3D-Modell eines einzelnen Teils (Datei in public/models/teile/) */
+  | { kind: 'file'; url: string };
