@@ -25,7 +25,7 @@ export default function Footer() {
     <footer className="bg-ink text-white">
       <div className="container py-14 grid gap-10 md:grid-cols-12">
         <div className="md:col-span-5">
-          <Image src="/tornado-logo.png" alt="Tornado Racing Cams" width={160} height={53} className="object-contain" />
+          <Image src="/tornado-logo.svg" alt="Tornado Racing Cams" width={149} height={60} className="object-contain" />
           <p className="text-white/70 mt-5 max-w-xs">{tFooter('tagline')}</p>
         </div>
 

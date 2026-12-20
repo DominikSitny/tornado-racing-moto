@@ -57,10 +57,11 @@ export default function Navigation() {
         <NavbarBrand>
           <NextLink href={`/${locale}`} className="flex items-center">
             <Image
-              src="/tornado-logo.png"
+              src="/tornado-logo.svg"
               alt="Tornado Racing Cams"
-              width={120}
-              height={40}
+              width={109}
+              height={44}
+              priority
               className="object-contain"
             />
           </NextLink>
@@ -77,10 +78,11 @@ export default function Navigation() {
         <NavbarBrand>
           <NextLink href={`/${locale}`} className="flex items-center hover:opacity-80 transition-opacity">
             <Image
-              src="/tornado-logo.png"
+              src="/tornado-logo.svg"
               alt="Tornado Racing Cams"
-              width={150}
-              height={50}
+              width={139}
+              height={56}
+              priority
               className="object-contain"
             />
           </NextLink>
