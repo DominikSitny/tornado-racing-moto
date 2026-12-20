@@ -11,7 +11,16 @@ import { buildModel } from '@/lib/part-models/build';
 import type { ModelSpec } from '@/lib/part-models/types';
 
 /** Zeigt ein Teil freigestellt und langsam drehend – gebaut aus Maßen, aus dem GM-500-Blender-Modell oder als eigene 3D-Datei. */
-export default function Part3DViewer({ spec, texts }: { spec: ModelSpec; texts: { loading: string; failed: string } }) {
+export default function Part3DViewer({
+  spec,
+  texts,
+  distance = 1,
+}: {
+  spec: ModelSpec;
+  texts: { loading: string; failed: string };
+  /** > 1 rückt die Kamera weiter weg (mehr Rand um das Teil, z. B. im kleineren Bildkasten der Produktseite) */
+  distance?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
@@ -71,7 +80,7 @@ export default function Part3DViewer({ spec, texts }: { spec: ModelSpec; texts: 
       // engeren Blickwinkel nehmen (im Hochformat ist das der waagrechte), damit nichts angeschnitten wird
       const halfV = THREE.MathUtils.degToRad(camera.fov / 2);
       const half = Math.min(halfV, Math.atan(Math.tan(halfV) * camera.aspect));
-      const dist = (radius / Math.sin(half)) * (half < halfV ? 0.98 : 0.78);
+      const dist = (radius / Math.sin(half)) * (half < halfV ? 0.98 : 0.78) * distance;
       // Lichter und weicher Bodenschatten passend zur Teilegröße
       sun.position.copy(center).add(new THREE.Vector3(0.6, 1.4, 0.8).multiplyScalar(radius * 2));
       sun.target.position.copy(center);
@@ -152,7 +161,7 @@ export default function Part3DViewer({ spec, texts }: { spec: ModelSpec; texts: 
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [spec]);
+  }, [spec, distance]);
 
   return (
     <div ref={ref} className="absolute inset-0" style={{ background: 'radial-gradient(90% 80% at 50% 40%, #f4f5f7 0%, #d9dce1 100%)' }}>
