@@ -76,9 +76,6 @@ export default function HomeView({ categories }: { categories: Category[] }) {
             </div>
           </div>
 
-          <div className="border-t border-white/10">
-            <p className="container py-5 text-white/60">{t('shippingNote')}</p>
-          </div>
         </section>
 
         {/* Kategorien – noch im dunklen Rennsport-Teil */}
