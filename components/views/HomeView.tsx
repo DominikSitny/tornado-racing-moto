@@ -17,12 +17,6 @@ export default function HomeView({ categories }: { categories: Category[] }) {
   const t = useTranslations('home');
   const tCatalog = useTranslations('catalog');
 
-  const facts = [
-    { label: t('factShipping'), value: t('factShippingValue') },
-    { label: t('factLanguages'), value: t('factLanguagesValue') },
-    { label: t('factPrices'), value: t('factPricesValue') },
-  ];
-
   const steps = [
     { title: t('step1Title'), desc: t('step1Desc') },
     { title: t('step2Title'), desc: t('step2Desc') },
@@ -82,16 +76,9 @@ export default function HomeView({ categories }: { categories: Category[] }) {
             </div>
           </div>
 
-          <dl className="border-t border-white/10">
-            <div className="container grid sm:grid-cols-3">
-              {facts.map((fact, i) => (
-                <div key={fact.label} className={`py-5 sm:px-6 first:sm:pl-0 ${i > 0 ? 'border-t sm:border-t-0 sm:border-l border-white/10' : ''}`}>
-                  <dt className="text-sm text-white/45">{fact.label}</dt>
-                  <dd className="font-semibold">{fact.value}</dd>
-                </div>
-              ))}
-            </div>
-          </dl>
+          <div className="border-t border-white/10">
+            <p className="container py-5 text-white/60">{t('shippingNote')}</p>
+          </div>
         </section>
 
         {/* Kategorien – noch im dunklen Rennsport-Teil */}

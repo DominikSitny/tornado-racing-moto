@@ -14,19 +14,12 @@ import { useLocale, useTranslations } from 'next-intl';
 export default function AboutPage() {
   const locale = useLocale();
   const t = useTranslations('about');
-  const tHome = useTranslations('home');
   const tNav = useTranslations('navigation');
 
   const principles = [
     { title: t('quality'), text: t('qualityText') },
     { title: t('expertise'), text: t('expertiseText') },
     { title: t('service'), text: t('serviceText') },
-  ];
-
-  const facts = [
-    { label: tHome('factShipping'), value: tHome('factShippingValue') },
-    { label: tHome('factLanguages'), value: tHome('factLanguagesValue') },
-    { label: tHome('factPrices'), value: tHome('factPricesValue') },
   ];
 
   return (
@@ -38,19 +31,7 @@ export default function AboutPage() {
           eyebrow={t('title')}
           title="Tornado Racing Moto"
           lead={t('lead')}
-        >
-          <dl className="grid sm:grid-cols-3 mt-10 border-t border-secondary/10">
-            {facts.map((fact, i) => (
-              <div
-                key={fact.label}
-                className={`pt-5 pb-1 sm:pr-6 ${i > 0 ? 'sm:pl-6 sm:border-l border-secondary/10 max-sm:border-t max-sm:mt-5' : ''}`}
-              >
-                <dt className="text-sm text-secondary/55 mb-1">{fact.label}</dt>
-                <dd className="font-medium">{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </PageHeader>
+        />
 
         {/* Story & mission */}
         <section className="py-16 md:py-24">
