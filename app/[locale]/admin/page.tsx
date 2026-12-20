@@ -39,6 +39,7 @@ import {
   LayoutGrid,
   MessageSquareText,
   Inbox,
+  History,
 } from 'lucide-react';
 import Image from 'next/image';
 import PartImage from '@/components/PartImage';
@@ -47,6 +48,7 @@ import TemplateEditor from '@/components/admin/TemplateEditor';
 import type { TemplateOverrides } from '@/lib/reply-templates';
 import MailPanel from '@/components/admin/MailPanel';
 import PartDisplaySwitches, { useDisplaySettings } from '@/components/admin/PartDisplaySwitches';
+import ImageHistoryModal from '@/components/admin/ImageHistoryModal';
 import { partModelSpec } from '@/lib/part-models/spec';
 import { STATS_LANG_KEY, STATS_STRINGS, type StatsLang } from '@/components/admin/stats-i18n';
 import { prepareImage, UnsupportedImageError, MIN_RECOMMENDED_EDGE } from '@/lib/prepare-image';
@@ -94,6 +96,8 @@ export default function AdminPage() {
   };
   // Im Statistik-Bereich folgen Titel und Knöpfe oben der gewählten Sprache
   const st = STATS_STRINGS[section === 'catalog' ? 'de' : statsLang];
+  // Teil, dessen Bildhistorie gerade offen ist
+  const [historyPart, setHistoryPart] = useState<Part | null>(null);
   const [password, setPassword] = useState('');
   // Foto/3D-Schalter der Teile (erst nach dem Login laden)
   const display = useDisplaySettings(isAuthenticated ? password : '');
@@ -923,6 +927,11 @@ export default function AdminPage() {
                     )}
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
+                    {viewMode === 'parts' && (
+                      <Button isIconOnly size="sm" variant="flat" title="Bildhistorie / Historia zdjęć" aria-label="Bildhistorie" onClick={() => setHistoryPart(item as Part)}>
+                        <History size={16} />
+                      </Button>
+                    )}
                     <Button isIconOnly size="sm" variant="flat" onClick={() => openEditModal(item)}>
                       <Pencil size={16} />
                     </Button>
@@ -969,6 +978,18 @@ export default function AdminPage() {
           </Card>
         )}
       </main>
+      )}
+
+      {historyPart && (
+        <ImageHistoryModal
+          partId={historyPart.id}
+          name={`${historyPart.code ? historyPart.code + ' ' : ''}${historyPart.name}`}
+          password={password}
+          lang={statsLang}
+          onLangChange={changeStatsLang}
+          onClose={() => setHistoryPart(null)}
+          onChanged={loadCatalog}
+        />
       )}
 
       <Modal isOpen={isOpen} onClose={onClose} size="2xl" scrollBehavior="inside">

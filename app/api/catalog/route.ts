@@ -17,6 +17,8 @@ import {
   AdminError,
 } from '@/lib/supabase-data';
 import { Locale } from '@/lib/types';
+import { adminDb } from '@/lib/supabase-data';
+import { recordImageChange } from '@/lib/image-history';
 
 export async function GET(request: NextRequest) {
   try {
@@ -86,9 +88,13 @@ export async function POST(request: NextRequest) {
       case 'createPart':
         await createPart(fields);
         break;
-      case 'updatePart':
+      case 'updatePart': {
+        // altes Bild merken, damit es in der Bildhistorie landet
+        const before = typeof fields.image === 'string' ? await adminDb().from('parts').select('image').eq('id', id).maybeSingle() : null;
         await updatePart(id, fields);
+        if (before && typeof fields.image === 'string') await recordImageChange(id, before.data?.image, fields.image);
         break;
+      }
       case 'deletePart':
         await deletePart(id);
         break;
