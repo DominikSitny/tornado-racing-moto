@@ -39,6 +39,13 @@ const TEXT = {
     notInRange: 'Dieses Teil führen wir nicht im Sortiment. Fragen? Schreib uns gern.',
     contact: 'Kontakt',
     products: (n: number) => `${n} ${n === 1 ? 'Produkt' : 'Produkte'}`,
+    demo: 'Prototyp · Demo',
+    demoTitle: 'Frühe Demo-Version',
+    demoText: 'Das 3D-Modell ist ein vereinfachter Prototyp – Formen, Maße und Details entsprechen nicht exakt dem Original. Wir entwickeln den Teilefinder weiter.',
+    demoFeedback: 'Fehler entdeckt oder Idee? Schreib uns',
+    search: 'Teil suchen …',
+    noResults: 'Kein Teil gefunden.',
+    clear: 'Auswahl aufheben',
     groups: { innen: 'Motor – Innenteile', gehaeuse: 'Motor – Gehäuse', anbau: 'Anbauteile', antrieb: 'Antrieb', fahrwerk: 'Fahrwerk' },
   },
   en: {
@@ -59,6 +66,13 @@ const TEXT = {
     notInRange: 'We do not stock this part. Questions? Feel free to contact us.',
     contact: 'Contact',
     products: (n: number) => `${n} ${n === 1 ? 'product' : 'products'}`,
+    demo: 'Prototype · Demo',
+    demoTitle: 'Early demo version',
+    demoText: 'The 3D model is a simplified prototype – shapes, dimensions and details do not exactly match the original. We are still developing the part finder.',
+    demoFeedback: 'Found a mistake or have an idea? Let us know',
+    search: 'Search part …',
+    noResults: 'No part found.',
+    clear: 'Clear selection',
     groups: { innen: 'Engine – internals', gehaeuse: 'Engine – casing', anbau: 'Ancillaries', antrieb: 'Drivetrain', fahrwerk: 'Chassis' },
   },
   pl: {
@@ -79,6 +93,13 @@ const TEXT = {
     notInRange: 'Tej części nie mamy w ofercie. Pytania? Napisz do nas.',
     contact: 'Kontakt',
     products: (n: number) => `${n} ${n === 1 ? 'produkt' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'produkty' : 'produktów'}`,
+    demo: 'Prototyp · Demo',
+    demoTitle: 'Wczesna wersja demo',
+    demoText: 'Model 3D to uproszczony prototyp – kształty, wymiary i szczegóły nie odpowiadają dokładnie oryginałowi. Wciąż rozwijamy wyszukiwarkę.',
+    demoFeedback: 'Znalazłeś błąd lub masz pomysł? Napisz do nas',
+    search: 'Szukaj części …',
+    noResults: 'Nie znaleziono części.',
+    clear: 'Usuń wybór',
     groups: { innen: 'Silnik – wnętrze', gehaeuse: 'Silnik – obudowa', anbau: 'Osprzęt', antrieb: 'Napęd', fahrwerk: 'Podwozie' },
   },
 } satisfies Record<Locale, unknown>;
@@ -88,6 +109,17 @@ const VIEWS = {
   engine: { pos: new THREE.Vector3(1.6, 1.05, 1.65), tgt: new THREE.Vector3(0.74, 0.58, 0) },
   front: { pos: new THREE.Vector3(4.4, 0.95, 0.35), tgt: new THREE.Vector3(0.62, 0.55, 0) },
 };
+
+/** Bei schmalen Bühnen (Handy hochkant) weiter weg, damit das ganze Motorrad ins Bild passt */
+function fitView(view: keyof typeof VIEWS, aspect: number) {
+  const { pos, tgt } = VIEWS[view];
+  if (view === 'engine' || aspect >= 1.15) return { pos: pos.clone(), tgt: tgt.clone() };
+  const k = Math.min(1.12 / aspect, 2);
+  // Blickpunkt etwas verschieben, sonst ragt es hochkant aus dem Bild
+  const t = Math.min((1.15 - aspect) / 0.45, 1);
+  const tgt2 = tgt.clone().add(new THREE.Vector3(0.25 * t, 0, 0));
+  return { pos: tgt2.clone().add(pos.clone().sub(tgt).multiplyScalar(k)), tgt: tgt2 };
+}
 
 interface PartEntry {
   obj: THREE.Object3D;
@@ -103,6 +135,8 @@ interface Engine {
   parts: Map<string, PartEntry>;
   pick: THREE.Mesh[];
   fly: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; s: number; d: number } | null;
+  /** nächstes Bild neu zeichnen (sonst ruht die Grafikkarte, wenn sich nichts bewegt) */
+  dirty: boolean;
 }
 
 export default function PartFinder3D({
@@ -119,7 +153,7 @@ export default function PartFinder3D({
   const tipRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const eng = useRef<Engine | null>(null);
-  const state = useRef({ selected: null as string | null, engineOpen: false, explode: 0 });
+  const state = useRef({ selected: null as string | null, hover: null as string | null, engineOpen: false, explode: 0 });
 
   const [ready, setReady] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -128,6 +162,7 @@ export default function PartFinder3D({
   const [selected, setSelected] = useState<string | null>(null);
   const [engineOpen, setEngineOpen] = useState(false);
   const [explode, setExplode] = useState(0);
+  const [query, setQuery] = useState('');
 
   const label = useCallback((key: string) => PART_LABELS[key]?.[locale] ?? key, [locale]);
 
@@ -135,7 +170,7 @@ export default function PartFinder3D({
   const apply = useCallback(() => {
     const e = eng.current;
     if (!e) return;
-    const { selected: sel, engineOpen: open, explode: ex } = state.current;
+    const { selected: sel, hover, engineOpen: open, explode: ex } = state.current;
     for (const [key, p] of e.parts) {
       const v = EXPLODE[key];
       p.obj.position.copy(p.base);
@@ -147,11 +182,13 @@ export default function PartFinder3D({
         mt.transparent = ghost;
         mt.opacity = ghost ? GHOST[key] : (mt.userData.op as number);
         mt.depthWrite = !ghost;
-        mt.emissive.set(sel === key ? 0xe3262b : 0x000000);
-        mt.emissiveIntensity = sel === key ? 0.55 : 0;
+        const lit = sel === key ? 0.55 : hover === key ? 0.22 : 0;
+        mt.emissive.set(lit ? 0xe3262b : 0x000000);
+        mt.emissiveIntensity = lit;
         m.castShadow = !ghost;
       }
     }
+    e.dirty = true;
   }, []);
 
   const flyTo = useCallback((pos: THREE.Vector3, tgt: THREE.Vector3) => {
@@ -166,7 +203,10 @@ export default function PartFinder3D({
       state.current.engineOpen = open;
       setEngineOpen(open);
       apply();
-      if (open && move) flyTo(VIEWS.engine.pos.clone(), VIEWS.engine.tgt.clone());
+      if (open && move) {
+        const v = fitView('engine', 1);
+        flyTo(v.pos, v.tgt);
+      }
     },
     [apply, flyTo]
   );
@@ -207,10 +247,12 @@ export default function PartFinder3D({
   // aktuelle Funktionen für die Ereignisse im 3D-Bereich
   const selectRef = useRef(select);
   const labelRef = useRef(label);
+  const applyRef = useRef(apply);
   useEffect(() => {
     selectRef.current = select;
     labelRef.current = label;
-  }, [select, label]);
+    applyRef.current = apply;
+  }, [select, label, apply]);
 
   // Szene einmalig aufbauen
   useEffect(() => {
@@ -236,9 +278,10 @@ export default function PartFinder3D({
     scene.environmentIntensity = 0.9;
 
     const camera = new THREE.PerspectiveCamera(32, 1, 0.02, 50);
-    camera.position.copy(VIEWS.home.pos);
+    const home = fitView('home', stage.clientWidth / Math.max(stage.clientHeight, 1));
+    camera.position.copy(home.pos);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(VIEWS.home.tgt);
+    controls.target.copy(home.tgt);
     controls.enableDamping = true;
     controls.minDistance = 0.12;
     controls.maxDistance = 7;
@@ -257,7 +300,7 @@ export default function PartFinder3D({
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const e: Engine = { renderer, camera, controls, parts: new Map(), pick: [], fly: null };
+    const e: Engine = { renderer, camera, controls, parts: new Map(), pick: [], fly: null, dirty: true };
     eng.current = e;
 
     const resize = () => {
@@ -266,6 +309,7 @@ export default function PartFinder3D({
       renderer.setSize(w, h, false);
       camera.aspect = w / Math.max(h, 1);
       camera.updateProjectionMatrix();
+      e.dirty = true;
     };
     const ro = new ResizeObserver(resize);
     ro.observe(stage);
@@ -331,6 +375,10 @@ export default function PartFinder3D({
       }
       const k = hit(ev);
       renderer.domElement.style.cursor = k ? 'pointer' : 'grab';
+      if (state.current.hover !== k) {
+        state.current.hover = k;
+        applyRef.current();
+      }
       if (k) {
         const r = stage.getBoundingClientRect();
         tip.textContent = labelRef.current(k);
@@ -339,7 +387,13 @@ export default function PartFinder3D({
         tip.style.display = 'block';
       } else tip.style.display = 'none';
     };
-    const onLeave = () => (tipRef.current!.style.display = 'none');
+    const onLeave = () => {
+      tipRef.current!.style.display = 'none';
+      if (state.current.hover) {
+        state.current.hover = null;
+        applyRef.current();
+      }
+    };
     renderer.domElement.addEventListener('pointerdown', onDown);
     renderer.domElement.addEventListener('pointerup', onUp);
     renderer.domElement.addEventListener('pointermove', onMove);
@@ -347,20 +401,34 @@ export default function PartFinder3D({
     controls.addEventListener('start', () => (e.fly = null));
 
     const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-    renderer.setAnimationLoop(() => {
+    const loop = () => {
+      let moved = false;
       if (e.fly) {
         const k = Math.min(1, (performance.now() - e.fly.s) / e.fly.d);
         camera.position.lerpVectors(e.fly.p0, e.fly.p1, ease(k));
         controls.target.lerpVectors(e.fly.t0, e.fly.t1, ease(k));
         if (k >= 1) e.fly = null;
+        moved = true;
       }
-      controls.update();
-      renderer.render(scene, camera);
+      if (controls.update()) moved = true;
+      if (moved || e.dirty) {
+        e.dirty = false;
+        renderer.render(scene, camera);
+      }
+    };
+    // nur rechnen, solange die 3D-Bühne sichtbar ist (spart Akku beim Scrollen auf dem Handy)
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        e.dirty = true;
+        renderer.setAnimationLoop(loop);
+      } else renderer.setAnimationLoop(null);
     });
+    io.observe(stage);
 
     return () => {
       disposed = true;
       renderer.setAnimationLoop(null);
+      io.disconnect();
       ro.disconnect();
       controls.dispose();
       pmrem.dispose();
@@ -387,6 +455,15 @@ export default function PartFinder3D({
       setTimeout(() => select(initialPart, true), 300);
     }
   }, [ready, initialPart, select]);
+
+  // Esc hebt die Auswahl auf
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && state.current.selected && !(ev.target instanceof HTMLInputElement)) select(null, false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [select]);
 
   // gewähltes Teil in der Liste sichtbar machen
   useEffect(() => {
@@ -415,7 +492,9 @@ export default function PartFinder3D({
     setExplode(0);
     setEngine(false, false);
     select(null, false);
-    flyTo(VIEWS[view].pos.clone(), VIEWS[view].tgt.clone());
+    const e = eng.current;
+    const v = fitView(view, e ? e.camera.aspect : 1.25);
+    flyTo(v.pos, v.tgt);
   };
 
   const grouped = useMemo(
@@ -424,10 +503,16 @@ export default function PartFinder3D({
         group: g,
         keys: partKeys
           .filter((p) => p.group === g)
+          .filter((p) => {
+            const q = query.trim().toLocaleLowerCase(locale);
+            if (!q) return true;
+            const hay = [label(p.key), PART_LABELS[p.key]?.de ?? '', ...(products[p.key] ?? []).flatMap((x) => [x.name, x.code ?? ''])];
+            return hay.some((h) => h.toLocaleLowerCase(locale).includes(q));
+          })
           .map((p) => p.key)
           .sort((a, b) => label(a).localeCompare(label(b), locale)),
       })).filter((g) => g.keys.length),
-    [partKeys, label, locale]
+    [partKeys, label, locale, query, products]
   );
 
   const selProducts = selected ? products[selected] ?? [] : [];
@@ -457,6 +542,9 @@ export default function PartFinder3D({
         <div className="absolute top-4 left-4 right-4 pointer-events-none">
           <p className="font-display font-bold uppercase text-3xl md:text-4xl leading-none tracking-tight">
             Tornado <span className="text-[#ff4b4f]">GM 500</span>
+            <span className="align-middle ml-3 inline-block text-[11px] md:text-xs font-sans font-bold tracking-widest bg-amber-400 text-black px-2 py-1 rounded -translate-y-1">
+              {t.demo}
+            </span>
           </p>
           <p className="text-sm text-[#9aa1a9] mt-1">{t.hint}</p>
         </div>
@@ -495,7 +583,17 @@ export default function PartFinder3D({
         <div className="p-5 border-b border-[#2c2f34]">
           {selected ? (
             <>
-              <span className="text-xs font-semibold text-[#9aa1a9]">{selGroup ? t.groups[selGroup] : ''}</span>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold text-[#9aa1a9]">{selGroup ? t.groups[selGroup] : ''}</span>
+                <button
+                  type="button"
+                  onClick={() => select(null, false)}
+                  className="text-xs font-semibold text-[#9aa1a9] hover:text-white px-2 py-1 -mr-2 rounded"
+                  aria-label={t.clear}
+                >
+                  {t.clear} ✕
+                </button>
+              </div>
               <h2 className="font-display font-bold uppercase text-3xl leading-tight mt-1">{label(selected)}</h2>
               {selProducts.length ? (
                 <ul className="mt-4 grid gap-2">
@@ -528,10 +626,30 @@ export default function PartFinder3D({
               <span className="text-xs font-semibold text-[#9aa1a9]">{t.noneTag}</span>
               <h2 className="font-display font-bold uppercase text-3xl leading-tight mt-1">{t.noneTitle}</h2>
               <p className="text-[#9aa1a9] mt-3 text-sm">{t.noneText}</p>
+              <div className="mt-4 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2.5 text-sm">
+                <p className="font-bold text-amber-300">{t.demoTitle}</p>
+                <p className="text-[#c9ced4] mt-1">{t.demoText}</p>
+                <Link href={`/${locale}/contact`} className="inline-block mt-1.5 underline text-amber-200 hover:text-white">
+                  {t.demoFeedback} →
+                </Link>
+              </div>
             </>
           )}
         </div>
+        {ready && (
+          <div className="px-5 pt-4">
+            <input
+              type="search"
+              value={query}
+              onChange={(ev) => setQuery(ev.target.value)}
+              placeholder={t.search}
+              aria-label={t.search}
+              className="w-full min-h-10 rounded-lg bg-[#24272b] border border-[#33373c] focus:border-primary outline-none px-3 text-sm placeholder:text-[#7d848c]"
+            />
+          </div>
+        )}
         <nav ref={listRef} className="flex-1 lg:overflow-y-auto pb-5">
+          {ready && query.trim() && !grouped.length && <p className="px-5 pt-4 text-sm text-[#9aa1a9]">{t.noResults}</p>}
           {grouped.map(({ group, keys }) => (
             <div key={group}>
               <h3 className="font-display font-bold uppercase text-lg text-[#9aa1a9] px-5 pt-4 pb-1">{t.groups[group]}</h3>

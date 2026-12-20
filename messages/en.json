@@ -59,7 +59,7 @@
     "partNumber": "Part number",
     "searchCount": "{count, plural, one {# result} other {# results}}",
     "view3d": "View in 3D",
-    "finderEyebrow": "New: 3D part finder",
+    "finderEyebrow": "New: 3D part finder (demo)",
     "finderTitle": "Explore the GM 500 in 3D",
     "finderLead": "Open the engine, explode the parts and find the matching Tornado part with one click.",
     "finderCta": "Open 3D part finder",
