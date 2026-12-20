@@ -26,16 +26,24 @@ export default function Part3DViewer({ spec, texts }: { spec: ModelSpec; texts: 
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.82;
+    renderer.toneMappingExposure = 0.85;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.className = 'block w-full h-full touch-none cursor-grab';
     box.prepend(renderer.domElement);
 
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    const sun = new THREE.DirectionalLight(0xffffff, 2.4);
-    sun.position.set(2, 3, 2);
-    scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x5a6070, 0.5));
+    // Hauptlicht (mit Schatten), Fülllicht und Kantenlicht
+    const sun = new THREE.DirectionalLight(0xffffff, 2.3);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.radius = 5;
+    sun.shadow.bias = -0.0005;
+    const fill = new THREE.DirectionalLight(0xdfe7ff, 0.7);
+    const rim = new THREE.DirectionalLight(0xffffff, 1.4);
+    scene.add(sun, sun.target, fill, rim, new THREE.HemisphereLight(0xffffff, 0x5a6070, 0.45));
 
     const camera = new THREE.PerspectiveCamera(30, 1, 0.001, 50);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -61,6 +69,24 @@ export default function Part3DViewer({ spec, texts }: { spec: ModelSpec; texts: 
       const center = b.getCenter(new THREE.Vector3());
       const radius = b.getBoundingSphere(new THREE.Sphere()).radius;
       const dist = (radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 0.78;
+      // Lichter und weicher Bodenschatten passend zur Teilegröße
+      sun.position.copy(center).add(new THREE.Vector3(0.6, 1.4, 0.8).multiplyScalar(radius * 2));
+      sun.target.position.copy(center);
+      Object.assign(sun.shadow.camera, { left: -radius * 1.5, right: radius * 1.5, top: radius * 1.5, bottom: -radius * 1.5, near: radius * 0.1, far: radius * 6 });
+      sun.shadow.camera.updateProjectionMatrix();
+      fill.position.copy(center).add(new THREE.Vector3(-1.2, 0.5, 0.6).multiplyScalar(radius * 2));
+      rim.position.copy(center).add(new THREE.Vector3(-0.4, 0.8, -1.4).multiplyScalar(radius * 2));
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(radius * 8, radius * 8), new THREE.ShadowMaterial({ opacity: 0.18 }));
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(center.x, b.min.y - radius * 0.002, center.z);
+      ground.receiveShadow = true;
+      scene.add(ground);
+      obj.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
       controls.target.copy(center);
       camera.position.copy(center).add(new THREE.Vector3(0.9, 0.62, 1).normalize().multiplyScalar(dist));
       camera.near = dist / 100;
